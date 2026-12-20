@@ -1,0 +1,12 @@
+# Local runtime & personal cache files (never commit)
+translation-cache.json
+settings.json
+runtime-url.txt
+*.log
+
+# Compiled Windows binary & local icon
+AntigravityMonitor.exe
+antigravity.ico
+
+# Dependencies
+node_modules/

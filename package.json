@@ -1,0 +1,10 @@
+{
+  "name": "antigravity-local-monitor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "100% local, zero-risk standalone Token/Cost & Live Chain-of-Thought monitor for Antigravity.",
+  "scripts": {
+    "start": "node src/server.mjs"
+  }
+}

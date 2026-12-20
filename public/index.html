@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity 獨立監控面板</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar (Antigravity 2.0 native proportions & styling) -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M12 3L4.5 20.5H8.3L12 11.4L15.7 20.5H19.5L12 3Z" fill="currentColor" />
+              <path d="M9.4 15.8H14.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">Antigravity 監控</span>
+            <span class="security-pill" title="僅讀取本機對話紀錄，不掛載主程式、不連外網">
+              <span class="dot-safe"></span>純本機 · 0 風險
+            </span>
+          </div>
+        </div>
+
+        <nav class="nav-list" aria-label="主要檢視">
+          <button class="nav-item active" data-tab="thinking">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a7 7 0 0 0-4 12.74V18a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 3Z"/>
+              <path d="M9 21h6"/>
+            </svg>
+            <span>即時思考鏈</span>
+          </button>
+          <button class="nav-item" data-tab="usage">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v18h18"/>
+              <path d="M7 15l4-4 4 2 5-6"/>
+            </svg>
+            <span>用量與費用</span>
+          </button>
+          <button class="nav-item" data-tab="requests">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+            </svg>
+            <span>請求紀錄</span>
+          </button>
+          <button class="nav-item" data-tab="settings">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+            </svg>
+            <span>單價與設定</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="sidebar-convs-header">
+        <span class="section-caption">最近對話 <span id="convCountBadge" class="muted-count"></span></span>
+        <label class="mini-switch" title="有新步驟寫入時自動切換並捲動至最新對話">
+          <input type="checkbox" id="autoFollowToggle" checked />
+          <span>自動追蹤</span>
+        </label>
+      </div>
+
+      <div class="sidebar-search-wrap">
+        <input id="sidebarSearch" type="search" class="sidebar-search" placeholder="搜尋對話標題..." autocomplete="off" />
+      </div>
+
+      <div id="sidebarConvList" class="sidebar-conv-list">
+        <div class="empty-hint">載入本機對話紀錄中…</div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sse-status" id="sseStatus">
+          <span class="live-dot"></span>即時監聽中
+        </div>
+        <button id="themeToggleBtn" class="icon-btn" title="切換深色／淺色外觀">
+          <svg id="themeIconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg id="themeIconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Canvas -->
+    <main class="main-canvas">
+      <!-- Top Header Strip -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="topbarTitle" class="topbar-title">即時思考鏈</h1>
+          <span id="topbarMeta" class="topbar-meta"></span>
+        </div>
+        <div class="topbar-right">
+          <div class="segmented" id="currencyToggle" role="group" aria-label="幣別切換">
+            <button data-currency="TWD" class="active">NT$</button>
+            <button data-currency="USD">US$</button>
+          </div>
+          <div class="segmented" id="unitToggle" role="group" aria-label="Token 單位切換">
+            <button data-unit="compact" class="active">K/M</button>
+            <button data-unit="zh">萬/億</button>
+          </div>
+          <button id="refreshBtn" class="ghost-btn" title="立即重新讀取本機紀錄">重新整理</button>
+        </div>
+      </header>
+
+      <!-- TAB 1: Live Chain of Thought -->
+      <section id="tab-thinking" class="tab-view active">
+        <div id="convMetricsBar" class="conv-metrics-bar">
+          <div class="conv-metrics-left">
+            <div class="context-meter">
+              <div class="context-meter-label">
+                <span>目前上下文</span>
+                <strong id="convContextVal" class="mono">0 / 1M</strong>
+              </div>
+              <div class="progress-track">
+                <div id="convContextFill" class="progress-fill" style="width:0%"></div>
+              </div>
+            </div>
+            <div class="metric-chip">
+              <span class="chip-label">本串 Token</span>
+              <strong id="convTotalTokens" class="mono">0</strong>
+            </div>
+            <div class="metric-chip">
+              <span class="chip-label">快取命中</span>
+              <strong id="convCacheHit" class="mono text-cache">0%</strong>
+            </div>
+            <div class="metric-chip">
+              <span class="chip-label">壓縮次數</span>
+              <strong id="convCompactions" class="mono">0 次</strong>
+            </div>
+            <div class="metric-chip">
+              <span class="chip-label">參考費用</span>
+              <strong id="convCostVal" class="mono text-accent">NT$0.00</strong>
+            </div>
+          </div>
+          <div class="conv-metrics-right">
+            <span id="ollamaBadge" class="ollama-badge ready" title="目前思考鏈翻譯引擎（點「單價與設定」可切換）">Google 翻譯</span>
+            <label class="mini-switch" title="切換自動翻譯最新思考步驟（處理機密資料時可先取消勾選）">
+              <input type="checkbox" id="quickAutoTranslateToggle" checked />
+              <span>自動翻譯</span>
+            </label>
+            <label class="mini-switch" title="同時顯示繁體中文與英文原文">
+              <input type="checkbox" id="quickBilingualToggle" checked />
+              <span>雙語</span>
+            </label>
+            <button id="translateAllBtn" class="ghost-btn small">翻譯全部</button>
+            <button id="toggleExpandAllBtn" class="ghost-btn small">全部收合</button>
+            <label class="mini-switch">
+              <input type="checkbox" id="showRepliesToggle" />
+              <span>含回覆摘要</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="thinkingStream" class="thinking-stream">
+          <div class="empty-state">
+            <p>請從左側選擇一筆對話，或直接開啟 Antigravity 開始對話，思考鏈會按步驟即時顯示於此。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Usage & Cost Dashboard (Powertools-inspired) -->
+      <section id="tab-usage" class="tab-view">
+        <div class="subtoolbar">
+          <div class="segmented" id="rangeToggle" role="group" aria-label="時間範圍">
+            <button data-range="today">今日</button>
+            <button data-range="24h">24 小時</button>
+            <button data-range="7d" class="active">近 7 天</button>
+            <button data-range="30d">近 30 天</button>
+            <button data-range="all">全部</button>
+          </div>
+          <div class="subtoolbar-note" id="usageSummaryNote">統計依據本機 transcript.jsonl 精確紀錄與官方公開 API 單價換算</div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="kpi-grid">
+          <div class="panel kpi-card">
+            <div class="kpi-label">總 Token 消耗</div>
+            <div id="kpiTotalTokens" class="kpi-value mono">0</div>
+            <div class="token-split-bar" id="kpiTokenSplitBar">
+              <span class="seg-in" style="width:0%"></span>
+              <span class="seg-cache" style="width:0%"></span>
+              <span class="seg-out" style="width:0%"></span>
+            </div>
+            <div id="kpiTokenBreakdown" class="kpi-sub mono">輸入 0 · 快取 0 · 輸出 0</div>
+          </div>
+
+          <div class="panel kpi-card">
+            <div class="kpi-label">參考 API 費用</div>
+            <div id="kpiCost" class="kpi-value mono">NT$0.00</div>
+            <div id="kpiSavings" class="kpi-sub text-cache mono">快取已省 NT$0.00</div>
+          </div>
+
+          <div class="panel kpi-card">
+            <div class="kpi-label">快取命中率</div>
+            <div id="kpiCacheHit" class="kpi-value mono text-cache">0.0%</div>
+            <div id="kpiCacheTokens" class="kpi-sub mono">快取讀取 0 tokens</div>
+          </div>
+
+          <div class="panel kpi-card">
+            <div class="kpi-label">請求次數 / 活躍對話</div>
+            <div id="kpiRequests" class="kpi-value mono">0</div>
+            <div id="kpiConvsAvg" class="kpi-sub mono">0 筆對話 · 均 0 / 次</div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="analytics-grid">
+          <div class="panel chart-panel">
+            <div class="panel-header">
+              <h2>每日趨勢</h2>
+              <div class="segmented small" id="chartMetricToggle">
+                <button data-metric="cost" class="active">費用</button>
+                <button data-metric="tokens">Token</button>
+              </div>
+            </div>
+            <div id="dailyChartWrap" class="chart-wrap"></div>
+          </div>
+
+          <div class="panel model-panel">
+            <div class="panel-header">
+              <h2>各模型費用與 Token 占比</h2>
+            </div>
+            <div id="modelBreakdownList" class="model-list"></div>
+          </div>
+        </div>
+
+        <!-- Top Conversations Ranking -->
+        <div class="panel table-panel">
+          <div class="panel-header">
+            <h2>最燒額度對話排行</h2>
+            <span class="panel-hint">點擊任一對話可直接檢視完整思考鏈</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>對話標題</th>
+                  <th>主要模型</th>
+                  <th class="num">請求</th>
+                  <th class="num">壓縮</th>
+                  <th class="num">輸入</th>
+                  <th class="num">快取讀取</th>
+                  <th class="num">輸出</th>
+                  <th class="num">快取率</th>
+                  <th class="num">參考費用</th>
+                </tr>
+              </thead>
+              <tbody id="rankingTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Per-Request Ledger -->
+      <section id="tab-requests" class="tab-view">
+        <div class="subtoolbar">
+          <div class="filter-row">
+            <input id="reqSearch" type="search" class="text-input" placeholder="篩選對話、模型或工具名稱..." />
+            <select id="reqModelFilter" class="select-input">
+              <option value="">全部模型</option>
+            </select>
+            <button id="reqClearConvBtn" class="ghost-btn small" style="display:none">清除對話篩選</button>
+          </div>
+          <div id="reqCountNote" class="subtoolbar-note mono">0 筆請求</div>
+        </div>
+
+        <div class="panel table-panel">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>時間</th>
+                  <th>對話</th>
+                  <th>模型</th>
+                  <th class="num">輸入</th>
+                  <th class="num">快取讀取</th>
+                  <th class="num">輸出</th>
+                  <th class="num">快取率</th>
+                  <th class="num">參考費用</th>
+                  <th>工具</th>
+                </tr>
+              </thead>
+              <tbody id="requestsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Pricing & Local Settings -->
+      <section id="tab-settings" class="tab-view">
+        <div class="settings-grid">
+          <div class="panel settings-card">
+            <h2>安全邊界狀態</h2>
+            <ul class="security-checklist">
+              <li><span class="check-ok">✓</span> 僅監聽本機回環位址 <code>127.0.0.1</code>，拒絕外部連線</li>
+              <li><span class="check-ok">✓</span> 未開啟 <code>--remote-debugging-port</code>，完全不注入 Antigravity 記憶體</li>
+              <li><span class="check-ok">✓</span> 未修改 Antigravity 主程式、<code>app.asar</code> 或任何啟動捷徑</li>
+              <li><span class="check-ok">✓</span> 純唯讀解析本機 <code>transcript.jsonl</code>，不讀取 Google 帳號憑證或 OAuth Token</li>
+              <li id="securityTranslateLine"><span class="check-ok">✓</span> 翻譯引擎：Google 翻譯（免費接口；處理客戶機密時可隨時關掉自動翻譯或切回本機 Ollama）</li>
+            </ul>
+          </div>
+
+          <div class="panel settings-card">
+            <h2>思考鏈翻譯設定</h2>
+            <p class="card-desc">預設使用免登入 Google 翻譯（自動保護程式碼與路徑不翻壞）；若處理高度機密資料，可改切「本機 Ollama」達成 100% 離線翻譯。</p>
+            <div class="setting-row">
+              <label for="translateEngineSelect">翻譯引擎</label>
+              <select id="translateEngineSelect" class="select-input">
+                <option value="google">Google 翻譯（免登入、即開即用）</option>
+                <option value="ollama">本機 Ollama（100% 離線、不連外網）</option>
+              </select>
+            </div>
+            <div id="ollamaConfigGroup">
+              <div class="setting-row">
+                <label for="ollamaUrlInput">本機 Ollama 位址</label>
+                <div class="inline-control">
+                  <input id="ollamaUrlInput" type="text" class="text-input" value="http://127.0.0.1:11434" />
+                  <button id="checkOllamaBtn" class="ghost-btn small">重新偵測</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <label for="ollamaModelSelect">選擇本機翻譯模型</label>
+                <select id="ollamaModelSelect" class="select-input">
+                  <option value="">（尚未偵測到本機模型）</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting-row toggle-row">
+              <div>
+                <div class="setting-title">雙語對照顯示</div>
+                <div class="setting-sub">同時顯示繁體中文譯文與英文原文思考鏈</div>
+              </div>
+              <input type="checkbox" id="bilingualModeToggle" checked />
+            </div>
+            <div class="setting-row toggle-row">
+              <div>
+                <div class="setting-title">自動翻譯最新思考段</div>
+                <div class="setting-sub">新步驟寫入時自動翻成繁體中文（關閉後仍可按單段「翻譯」按鈕手動翻）</div>
+              </div>
+              <input type="checkbox" id="autoTranslateToggle" checked />
+            </div>
+            <div id="ollamaHintBox" class="hint-box"></div>
+          </div>
+
+          <div class="panel settings-card">
+            <h2>幣別與顯示偏好</h2>
+            <div class="setting-row">
+              <label for="fxRateInput">美元兌台幣匯率（離線固定值）</label>
+              <div class="inline-control">
+                <input id="fxRateInput" type="number" step="0.1" min="1" max="200" class="text-input narrow mono" value="32.5" />
+                <button id="saveSettingsBtn" class="primary-btn small">儲存設定</button>
+              </div>
+            </div>
+            <div class="setting-row toggle-row">
+              <div>
+                <div class="setting-title">在思考鏈中顯示工具呼叫標籤</div>
+                <div class="setting-sub">顯示每步驟執行的 read_file、run_command 等工具名稱</div>
+              </div>
+              <input type="checkbox" id="showToolsToggle" checked />
+            </div>
+          </div>
+
+          <div class="panel settings-card full-span">
+            <h2>參考 API 單價表（USD / 百萬 Token）</h2>
+            <p class="card-desc">用於換算訂閱用量相當於多少標準 API 費用；實際帳單仍以你的 Google AI 訂閱方案為準。輸出單價含思考 Token。</p>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>模型</th>
+                    <th class="num">輸入 (Input)</th>
+                    <th class="num">快取讀取 (Cache)</th>
+                    <th class="num">輸出 (Output)</th>
+                    <th class="num">上下文視窗</th>
+                  </tr>
+                </thead>
+                <tbody id="pricingTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
