@@ -14,7 +14,7 @@
   <a href="https://www.virustotal.com/gui/file/73cece8b5d669431be3f68ce07ce70d46b80841cbdfab5deb2071f00870143b0"><img src="https://img.shields.io/badge/VirusTotal-0%2F70_Clean-16a34a?style=flat-square" alt="VirusTotal 0/70 Clean" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-475569?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22-339933?style=flat-square" alt="Node.js >= 22" />
-  <img src="https://img.shields.io/badge/Platform-Windows_10%2F11-0f172a?style=flat-square" alt="Windows" />
+  <img src="https://img.shields.io/badge/Platform-Windows_%7C_macOS_%7C_Linux-0f172a?style=flat-square" alt="Windows macOS Linux" />
 </p>
 
 <p>
@@ -37,7 +37,11 @@
 
 ## 介面預覽
 
-> 以下截圖皆使用 `--demo` 合成範例資料拍攝，不涉及任何真實對話內容。
+> 以下動圖與截圖皆使用 `--demo` 合成範例資料製作，不涉及任何真實對話內容。
+
+<p align="center">
+  <img src="docs/images/demo-live.gif" alt="左邊執行 Antigravity、右邊即時同步雙語思考鏈與 Token／費用儀表板" width="100%" />
+</p>
 
 <table>
   <tr>
@@ -84,24 +88,27 @@
 
 ## 快速開始
 
-### 方式一：從 GitHub Releases 下載（Windows 免編譯）
+### 方式一：Windows 獨立程式（免編譯下載）
 1. 前往 [Releases](https://github.com/p0i2n17/antigravity-local-monitor/releases) 下載最新 `antigravity-local-monitor-v*-win-x64.zip` 並解壓縮（可用 `SHA256SUMS.txt` 核對雜湊值）。
 2. 確認電腦已安裝 **Node.js `>= 22`**。
 3. 直接雙擊 **`AntigravityMonitor.exe`** 即可啟動（若想建桌面捷徑可執行 `.\build.ps1 -CreateDesktopShortcut`）。
 
-### 方式二：從原始碼本機建置（推薦給重視可稽核性的開發者）
+### 方式二：macOS / Linux（純 Node.js 跨平台，免 `npm install`）
+核心後端 `src/server.mjs` 為零依賴原生跨平台 Node.js 程式（直接讀取 `~/.gemini/antigravity/`）：
+```bash
+git clone https://github.com/p0i2n17/antigravity-local-monitor.git
+cd antigravity-local-monitor
+npm start
+# 在瀏覽器開啟 http://127.0.0.1:19488 即可使用
+```
+
+### 方式三：Windows 從原始碼本機編譯（推薦給重視可稽核性的開發者）
 ```powershell
 git clone https://github.com/p0i2n17/antigravity-local-monitor.git
 cd antigravity-local-monitor
 
 # 編譯 AntigravityMonitor.exe 並建立桌面捷徑（約 2 秒，不需 npm install）
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -CreateDesktopShortcut
-```
-
-### 方式三：直接跑純網頁伺服器
-```powershell
-node src/server.mjs
-# 瀏覽器開啟 http://127.0.0.1:19488
 ```
 
 ---

@@ -14,7 +14,7 @@
   <a href="https://www.virustotal.com/gui/file/73cece8b5d669431be3f68ce07ce70d46b80841cbdfab5deb2071f00870143b0"><img src="https://img.shields.io/badge/VirusTotal-0%2F70_Clean-16a34a?style=flat-square" alt="VirusTotal 0/70 Clean" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-475569?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22-339933?style=flat-square" alt="Node.js >= 22" />
-  <img src="https://img.shields.io/badge/Platform-Windows_10%2F11-0f172a?style=flat-square" alt="Windows" />
+  <img src="https://img.shields.io/badge/Platform-Windows_%7C_macOS_%7C_Linux-0f172a?style=flat-square" alt="Windows macOS Linux" />
 </p>
 
 <p>
@@ -38,6 +38,10 @@
 ## Preview
 
 > Captured with synthetic `--demo` data; zero personal conversation data is included.
+
+<p align="center">
+  <img src="docs/images/demo-live.gif" alt="Split-screen live demo: Antigravity on left, live bilingual chain-of-thought & token/cost dashboard on right" width="100%" />
+</p>
 
 <table>
   <tr>
@@ -82,22 +86,25 @@ See [SECURITY.md](SECURITY.md) for the complete security boundary and outbound n
 
 ## Quick Start
 
-### Option 1: Download Prebuilt Release (Windows)
+### Option 1: Windows Standalone App (Prebuilt Release)
 1. Download `antigravity-local-monitor-v*-win-x64.zip` from [Releases](https://github.com/p0i2n17/antigravity-local-monitor/releases) and verify against `SHA256SUMS.txt`.
 2. Ensure **Node.js `>= 22`** is installed.
 3. Double-click **`AntigravityMonitor.exe`** (or run `.\build.ps1 -CreateDesktopShortcut` to add a Desktop shortcut).
 
-### Option 2: Build Locally from Source (Zero Dependencies)
+### Option 2: macOS / Linux (Cross-Platform Node.js — No `npm install` Needed)
+The core `src/server.mjs` is 100% pure, zero-dependency cross-platform Node.js reading `~/.gemini/antigravity/`:
+```bash
+git clone https://github.com/p0i2n17/antigravity-local-monitor.git
+cd antigravity-local-monitor
+npm start
+# Open http://127.0.0.1:19488 in your browser
+```
+
+### Option 3: Windows Build Locally from Source (Zero Dependencies)
 ```powershell
 git clone https://github.com/p0i2n17/antigravity-local-monitor.git
 cd antigravity-local-monitor
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -CreateDesktopShortcut
-```
-
-### Option 3: Run Web Server Directly
-```powershell
-node src/server.mjs
-# Open http://127.0.0.1:19488
 ```
 
 ## License

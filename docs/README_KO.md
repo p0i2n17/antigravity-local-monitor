@@ -35,6 +35,10 @@
 
 ## 미리보기
 
+<p align="center">
+  <img src="images/demo-live.gif" alt="실시간 분할 화면 데모" width="100%" />
+</p>
+
 <table>
   <tr>
     <th width="50%">실시간 사고 과정 (11개 언어 이중 언어 대조 + 압축 마커)</th>
@@ -58,6 +62,15 @@
 
 ## 빠른 시작
 
+**macOS / Linux (Node.js `>= 22`, `npm install` 불필요):**
+```bash
+git clone https://github.com/p0i2n17/antigravity-local-monitor.git
+cd antigravity-local-monitor
+npm start
+# 브라우저에서 http://127.0.0.1:19488 열기
+```
+
+**Windows (독립 실행 앱):**
 ```powershell
 git clone https://github.com/p0i2n17/antigravity-local-monitor.git
 cd antigravity-local-monitor

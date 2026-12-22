@@ -35,6 +35,10 @@
 
 ## Prévia
 
+<p align="center">
+  <img src="images/demo-live.gif" alt="Demonstração ao vivo" width="100%" />
+</p>
+
 <table>
   <tr>
     <th width="50%">Cadeia de pensamento ao vivo (11 idiomas bilíngue + marcadores Compact)</th>
@@ -58,6 +62,15 @@
 
 ## Início rápido
 
+**macOS / Linux (Node.js `>= 22`, sem `npm install`):**
+```bash
+git clone https://github.com/p0i2n17/antigravity-local-monitor.git
+cd antigravity-local-monitor
+npm start
+# Abra http://127.0.0.1:19488 no navegador
+```
+
+**Windows (app independente):**
 ```powershell
 git clone https://github.com/p0i2n17/antigravity-local-monitor.git
 cd antigravity-local-monitor

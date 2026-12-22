@@ -35,6 +35,10 @@
 
 ## Aperçu
 
+<p align="center">
+  <img src="images/demo-live.gif" alt="Démo en direct" width="100%" />
+</p>
+
 <table>
   <tr>
     <th width="50%">Chaîne de pensée en direct (11 langues + repères Compact)</th>
@@ -58,6 +62,15 @@
 
 ## Démarrage rapide
 
+**macOS / Linux (Node.js `>= 22`, sans `npm install`) :**
+```bash
+git clone https://github.com/p0i2n17/antigravity-local-monitor.git
+cd antigravity-local-monitor
+npm start
+# Ouvrez http://127.0.0.1:19488 dans votre navigateur
+```
+
+**Windows (application autonome) :**
 ```powershell
 git clone https://github.com/p0i2n17/antigravity-local-monitor.git
 cd antigravity-local-monitor

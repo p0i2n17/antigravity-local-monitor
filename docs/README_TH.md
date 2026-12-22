@@ -35,6 +35,10 @@
 
 ## ตัวอย่างหน้าจอ
 
+<p align="center">
+  <img src="images/demo-live.gif" alt="เดโมการทำงานแบบเรียลไทม์" width="100%" />
+</p>
+
 <table>
   <tr>
     <th width="50%">กระบวนการคิดแบบเรียลไทม์ (แปล 2 ภาษาได้ 11 ภาษา + แถบ Compact)</th>
@@ -58,6 +62,15 @@
 
 ## เริ่มใช้งานอย่างรวดเร็ว
 
+**macOS / Linux (Node.js `>= 22` ไม่ต้องรัน `npm install`):**
+```bash
+git clone https://github.com/p0i2n17/antigravity-local-monitor.git
+cd antigravity-local-monitor
+npm start
+# เปิด http://127.0.0.1:19488 ในเบราว์เซอร์
+```
+
+**Windows (แอปแบบสแตนด์อโลน):**
 ```powershell
 git clone https://github.com/p0i2n17/antigravity-local-monitor.git
 cd antigravity-local-monitor

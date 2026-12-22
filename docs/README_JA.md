@@ -35,6 +35,10 @@
 
 ## プレビュー
 
+<p align="center">
+  <img src="images/demo-live.gif" alt="リアルタイム画面デモ" width="100%" />
+</p>
+
 <table>
   <tr>
     <th width="50%">リアルタイム思考プロセス（11 言語バイリンガル＋圧縮マーカー）</th>
@@ -58,6 +62,15 @@
 
 ## クイックスタート
 
+**macOS / Linux（Node.js `>= 22`、`npm install` 不要）：**
+```bash
+git clone https://github.com/p0i2n17/antigravity-local-monitor.git
+cd antigravity-local-monitor
+npm start
+# ブラウザで http://127.0.0.1:19488 を開く
+```
+
+**Windows（スタンドアロンアプリ）：**
 ```powershell
 git clone https://github.com/p0i2n17/antigravity-local-monitor.git
 cd antigravity-local-monitor

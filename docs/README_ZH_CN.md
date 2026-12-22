@@ -36,7 +36,11 @@
 
 ## 界面预览
 
-> 以下截图均使用 `--demo` 合成示例数据拍摄，不含任何真实对话隐私。
+> 以下动图与截图均使用 `--demo` 合成示例数据制作，不含任何真实对话隐私。
+
+<p align="center">
+  <img src="images/demo-live.gif" alt="实时分屏演示：左侧 Antigravity 运行，右侧实时同步双语思考链与费用面板" width="100%" />
+</p>
 
 <table>
   <tr>
@@ -61,6 +65,15 @@
 
 ## 快速开始
 
+**macOS / Linux（纯 Node.js `>= 22`，免 `npm install`）：**
+```bash
+git clone https://github.com/p0i2n17/antigravity-local-monitor.git
+cd antigravity-local-monitor
+npm start
+# 浏览器打开 http://127.0.0.1:19488
+```
+
+**Windows 独立程序：**
 ```powershell
 git clone https://github.com/p0i2n17/antigravity-local-monitor.git
 cd antigravity-local-monitor

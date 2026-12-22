@@ -35,6 +35,10 @@
 
 ## Xem trước
 
+<p align="center">
+  <img src="images/demo-live.gif" alt="Demo trực tiếp" width="100%" />
+</p>
+
 <table>
   <tr>
     <th width="50%">Chuỗi suy nghĩ thời gian thực (song ngữ 11 ngôn ngữ + mốc Compact)</th>
@@ -58,6 +62,15 @@
 
 ## Khởi chạy nhanh
 
+**macOS / Linux (Node.js `>= 22`, không cần `npm install`):**
+```bash
+git clone https://github.com/p0i2n17/antigravity-local-monitor.git
+cd antigravity-local-monitor
+npm start
+# Mở http://127.0.0.1:19488 trên trình duyệt
+```
+
+**Windows (ứng dụng độc lập):**
 ```powershell
 git clone https://github.com/p0i2n17/antigravity-local-monitor.git
 cd antigravity-local-monitor
