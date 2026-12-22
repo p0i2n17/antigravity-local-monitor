@@ -4,7 +4,7 @@
 
 # Antigravity Local Monitor
 
-**Google Antigravity 纯本地独立监控面板 — 完整历史 Token 费用、压缩次数与实时多语思考链**
+**Google Antigravity 纯本地独立监控面板 — 完整历史 Token 费用、压缩次数与实时思考链翻译（11 语双语对照）**
 
 <p>
   <img src="https://img.shields.io/badge/Zero_Injection-No_CDP-16a34a?style=flat-square" alt="Zero Injection No CDP" />

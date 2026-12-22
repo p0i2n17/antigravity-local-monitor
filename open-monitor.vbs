@@ -12,7 +12,7 @@ Function ReadPanelUrl()
     On Error Resume Next
     Dim ts, txt
     Set ts = fso.OpenTextFile(urlFile, 1)
-    txt = Trim(ts.ReadAll)
+    txt = Trim(ts.ReadLine)
     ts.Close
     On Error GoTo 0
     If Len(txt) > 0 Then

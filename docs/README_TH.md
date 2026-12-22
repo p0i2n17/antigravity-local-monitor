@@ -4,7 +4,7 @@
 
 # Antigravity Local Monitor
 
-**แอปมอนิเตอร์เดสก์ท็อปแบบอ่านอย่างเดียวและไม่แทรกโค้ดสำหรับ Google Antigravity — สรุปโทเค็น/ค่าใช้จ่ายย้อนหลังครบทุกประวัติ, นับจำนวน Compact และแปลความคิดแบบเรียลไทม์ 11 ภาษา**
+**แอปมอนิเตอร์เดสก์ท็อปแบบอ่านอย่างเดียวและไม่แทรกโค้ดสำหรับ Google Antigravity — สรุปโทเค็น/ค่าใช้จ่ายย้อนหลังครบทุกประวัติ, นับจำนวน Compact และแปลกระบวนการคิดแบบเรียลไทม์ 11 ภาษา (เทียบ 2 ภาษา)**
 
 <p>
   <img src="https://img.shields.io/badge/Zero_Injection-No_CDP-16a34a?style=flat-square" alt="Zero Injection No CDP" />

@@ -204,7 +204,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true,
         app: 'antigravity-local-monitor',
-        version: '1.2.1',
+        version: '1.2.2',
         demo: DEMO_MODE,
         pid: process.pid,
         brainDir: getBrainDir(),
@@ -396,7 +396,7 @@ function startListening(port, attemptsLeft = 10) {
     const activeUrl = `http://${HOST}:${port}`;
     if (!DEMO_MODE) {
       try {
-        fs.writeFileSync(RUNTIME_URL_PATH, activeUrl, 'utf8');
+        fs.writeFileSync(RUNTIME_URL_PATH, `${activeUrl}\n${process.pid}\n`, 'utf8');
       } catch {
         // ignore
       }
@@ -404,5 +404,23 @@ function startListening(port, attemptsLeft = 10) {
     console.log(`Antigravity Local Monitor${DEMO_MODE ? ' (DEMO)' : ''} running at ${activeUrl}`);
   });
 }
+
+function cleanupRuntimeFile() {
+  if (DEMO_MODE) return;
+  try {
+    if (fs.existsSync(RUNTIME_URL_PATH)) fs.unlinkSync(RUNTIME_URL_PATH);
+  } catch {
+    // ignore
+  }
+}
+
+process.on('SIGINT', () => {
+  cleanupRuntimeFile();
+  process.exit(0);
+});
+process.on('SIGTERM', () => {
+  cleanupRuntimeFile();
+  process.exit(0);
+});
 
 startListening(BASE_PORT);

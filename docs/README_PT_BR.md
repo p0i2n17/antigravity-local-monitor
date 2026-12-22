@@ -4,7 +4,7 @@
 
 # Antigravity Local Monitor
 
-**Monitor local standalone com zero injeção para Google Antigravity — Análise histórica completa de tokens/custos, contagem de Compact e cadeia de pensamento multilíngue ao vivo**
+**Monitor local standalone com zero injeção para Google Antigravity — Análise histórica completa de tokens/custos, contagem de Compact e tradução ao vivo da cadeia de pensamento (11 idiomas)**
 
 <p>
   <img src="https://img.shields.io/badge/Zero_Injection-No_CDP-16a34a?style=flat-square" alt="Zero Injection No CDP" />

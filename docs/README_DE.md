@@ -4,7 +4,7 @@
 
 # Antigravity Local Monitor
 
-**Zero-Injection, schreibgeschützter lokaler Desktop-Monitor für Google Antigravity — Vollständige Token-/Kostenanalyse, Compact-Zähler & mehrsprachige Live-Gedankenkette**
+**Zero-Injection, schreibgeschützter lokaler Desktop-Monitor für Google Antigravity — Vollständige Token-/Kostenanalyse, Compact-Zähler & Live-Übersetzung der Gedankenkette (11 Sprachen)**
 
 <p>
   <img src="https://img.shields.io/badge/Zero_Injection-No_CDP-16a34a?style=flat-square" alt="Zero Injection No CDP" />

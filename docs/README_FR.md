@@ -4,7 +4,7 @@
 
 # Antigravity Local Monitor
 
-**Moniteur de bureau local sans injection pour Google Antigravity — Analytique historique complète des jetons/coûts, suivi des compactions et chaîne de pensée multilingue en direct**
+**Moniteur de bureau local sans injection pour Google Antigravity — Analytique historique complète des jetons/coûts, suivi des compactions et traduction en direct de la chaîne de pensée (11 langues)**
 
 <p>
   <img src="https://img.shields.io/badge/Zero_Injection-No_CDP-16a34a?style=flat-square" alt="Zero Injection No CDP" />

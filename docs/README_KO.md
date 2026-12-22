@@ -4,7 +4,7 @@
 
 # Antigravity Local Monitor
 
-**Google Antigravity 전용 제로 인젝션 로컬 독립 모니터 — 전체 토큰/비용 통계, 압축(Compact) 횟수 및 실시간 다국어 사고 과정 뷰어**
+**Google Antigravity 전용 제로 인젝션 로컬 독립 모니터 — 전체 토큰/비용 통계, 압축(Compact) 횟수 및 실시간 사고 과정 번역 (11개 언어 이중 언어 대조)**
 
 <p>
   <img src="https://img.shields.io/badge/Zero_Injection-No_CDP-16a34a?style=flat-square" alt="Zero Injection No CDP" />

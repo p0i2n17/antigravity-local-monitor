@@ -4,7 +4,7 @@
 
 # Antigravity Local Monitor
 
-**Google Antigravity 向けゼロインジェクション・ローカル専用モニター — 全履歴トークン／コスト集計・圧縮回数・リアルタイム多言語思考プロセス表示**
+**Google Antigravity 向けゼロインジェクション・ローカル専用モニター — 全履歴トークン／コスト集計・圧縮回数・リアルタイム思考プロセス翻訳（11 言語対訳）**
 
 <p>
   <img src="https://img.shields.io/badge/Zero_Injection-No_CDP-16a34a?style=flat-square" alt="Zero Injection No CDP" />

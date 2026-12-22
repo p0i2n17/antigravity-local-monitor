@@ -4,7 +4,7 @@
 
 # Antigravity Local Monitor
 
-**Zero-Injection, Read-Only Local Desktop Monitor for Google Antigravity — Full Historical Token/Cost Analytics, Compaction Tracking & Live Multilingual Chain-of-Thought**
+**Zero-Injection, Read-Only Local Desktop Monitor for Google Antigravity — Full Historical Token/Cost Analytics, Compaction Tracking & Live Chain-of-Thought Translation (11 Languages)**
 
 <p>
   <img src="https://img.shields.io/badge/Zero_Injection-No_CDP-16a34a?style=flat-square" alt="Zero Injection No CDP" />

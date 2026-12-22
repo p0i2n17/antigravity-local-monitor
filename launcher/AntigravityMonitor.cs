@@ -2,51 +2,152 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
-using System.Net;
+using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
 
+[assembly: AssemblyTitle("Antigravity Local Monitor")]
+[assembly: AssemblyDescription("Zero-injection read-only local desktop monitor for Google Antigravity.")]
+[assembly: AssemblyConfiguration("Release")]
+[assembly: AssemblyCompany("p0i2n17 Open Source")]
+[assembly: AssemblyProduct("Antigravity Local Monitor")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 p0i2n17 (MIT License)")]
+[assembly: AssemblyTrademark("")]
+[assembly: AssemblyVersion("1.2.2.0")]
+[assembly: AssemblyFileVersion("1.2.2.0")]
+
 namespace AntigravityMonitorLauncher
 {
-    internal static class Program
+    internal sealed class MonitorTrayContext : ApplicationContext
     {
-        private const string MUTEX_NAME = "Local\\AntigravityLocalMonitor_SingleInstance_v1";
+        private readonly string _projectDir;
+        private readonly NotifyIcon _trayIcon;
+        private readonly Process _ownedServer;
 
-        private static string ProjectDir
+        public MonitorTrayContext(string projectDir, Process ownedServer)
         {
-            get { return AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\'); }
+            _projectDir = projectDir;
+            _ownedServer = ownedServer;
+
+            ContextMenuStrip menu = new ContextMenuStrip();
+
+            ToolStripMenuItem openItem = new ToolStripMenuItem("Open Monitor Window");
+            openItem.Click += OnOpenClick;
+
+            ToolStripMenuItem exitItem = new ToolStripMenuItem("Exit Monitor");
+            exitItem.Click += OnExitClick;
+
+            menu.Items.Add(openItem);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(exitItem);
+
+            _trayIcon = new NotifyIcon
+            {
+                Icon = Program.LoadAppIcon(_projectDir),
+                Text = "Antigravity Local Monitor",
+                ContextMenuStrip = menu,
+                Visible = true
+            };
+            _trayIcon.DoubleClick += OnOpenClick;
         }
 
-        private static string ReadRuntimeUrl()
+        private void OnOpenClick(object sender, EventArgs e)
         {
-            string urlFile = Path.Combine(ProjectDir, "runtime-url.txt");
+            string url = Program.ReadRuntimeUrl(_projectDir);
+            Program.OpenStandaloneWindow(url);
+        }
+
+        private void OnExitClick(object sender, EventArgs e)
+        {
+            ExitThread();
+        }
+
+        protected override void ExitThreadCore()
+        {
+            try
+            {
+                _trayIcon.Visible = false;
+                _trayIcon.Dispose();
+            }
+            catch
+            {
+            }
+
+            if (_ownedServer != null)
+            {
+                try
+                {
+                    if (!_ownedServer.HasExited)
+                    {
+                        _ownedServer.Kill();
+                    }
+                }
+                catch
+                {
+                }
+                try
+                {
+                    _ownedServer.Dispose();
+                }
+                catch
+                {
+                }
+            }
+
+            base.ExitThreadCore();
+        }
+    }
+
+    internal static class Program
+    {
+        private const string MutexName = "Local\\AntigravityLocalMonitor_SingleInstance_v1";
+
+        internal static string ReadRuntimeUrl(string projectDir)
+        {
+            string urlFile = Path.Combine(projectDir, "runtime-url.txt");
             try
             {
                 if (File.Exists(urlFile))
                 {
-                    string txt = File.ReadAllText(urlFile).Trim();
-                    if (!string.IsNullOrEmpty(txt) && txt.StartsWith("http://127.0.0.1:"))
+                    string[] lines = File.ReadAllLines(urlFile);
+                    if (lines.Length > 0)
                     {
-                        return txt;
+                        string txt = lines[0].Trim();
+                        if (txt.StartsWith("http://127.0.0.1:", StringComparison.Ordinal))
+                        {
+                            return txt;
+                        }
                     }
                 }
             }
-            catch { }
+            catch
+            {
+            }
             return "http://127.0.0.1:19488";
         }
 
-        private static bool IsHealthy(string baseUrl)
+        private static bool IsRecordedServerRunning(string projectDir)
         {
+            string urlFile = Path.Combine(projectDir, "runtime-url.txt");
             try
             {
-                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(baseUrl + "/api/health");
-                req.Method = "GET";
-                req.Proxy = null; // Bypass Windows WPAD proxy discovery for 127.0.0.1
-                req.Timeout = 800;
-                req.ReadWriteTimeout = 800;
-                using (HttpWebResponse res = (HttpWebResponse)req.GetResponse())
+                if (!File.Exists(urlFile))
                 {
-                    return res.StatusCode == HttpStatusCode.OK;
+                    return false;
+                }
+                string[] lines = File.ReadAllLines(urlFile);
+                if (lines.Length < 2)
+                {
+                    return false;
+                }
+                int pid;
+                if (!int.TryParse(lines[1].Trim(), out pid) || pid <= 0)
+                {
+                    return false;
+                }
+                using (Process p = Process.GetProcessById(pid))
+                {
+                    return !p.HasExited && string.Equals(p.ProcessName, "node", StringComparison.OrdinalIgnoreCase);
                 }
             }
             catch
@@ -66,7 +167,10 @@ namespace AntigravityMonitorLauncher
             };
             foreach (string c in candidates)
             {
-                if (File.Exists(c)) return c;
+                if (File.Exists(c))
+                {
+                    return c;
+                }
             }
             return "node.exe";
         }
@@ -85,12 +189,15 @@ namespace AntigravityMonitorLauncher
             };
             foreach (string c in candidates)
             {
-                if (File.Exists(c)) return c;
+                if (File.Exists(c))
+                {
+                    return c;
+                }
             }
             return null;
         }
 
-        private static void OpenStandaloneWindow(string url)
+        internal static void OpenStandaloneWindow(string url)
         {
             string hostBrowser = FindAppHostBrowser();
             if (!string.IsNullOrEmpty(hostBrowser))
@@ -120,20 +227,25 @@ namespace AntigravityMonitorLauncher
             }
         }
 
-        private static Icon LoadAppIcon()
+        internal static Icon LoadAppIcon(string projectDir)
         {
             string[] candidates = new string[]
             {
-                Path.Combine(ProjectDir, "assets", "icon.ico"),
-                Path.Combine(ProjectDir, "antigravity.ico")
+                Path.Combine(projectDir, "assets", "icon.ico"),
+                Path.Combine(projectDir, "antigravity.ico")
             };
             foreach (string icoPath in candidates)
             {
                 try
                 {
-                    if (File.Exists(icoPath)) return new Icon(icoPath);
+                    if (File.Exists(icoPath))
+                    {
+                        return new Icon(icoPath);
+                    }
                 }
-                catch { }
+                catch
+                {
+                }
             }
             return SystemIcons.Application;
         }
@@ -141,27 +253,22 @@ namespace AntigravityMonitorLauncher
         [STAThread]
         private static void Main()
         {
+            string projectDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
             bool createdNew;
-            using (Mutex mutex = new Mutex(true, MUTEX_NAME, out createdNew))
+            using (Mutex mutex = new Mutex(true, MutexName, out createdNew))
             {
-                string url = ReadRuntimeUrl();
-
-                // Already running: just pop open the standalone window and exit launcher copy
-                if (!createdNew)
+                if (!createdNew && IsRecordedServerRunning(projectDir))
                 {
-                    if (IsHealthy(url))
-                    {
-                        OpenStandaloneWindow(url);
-                        return;
-                    }
+                    OpenStandaloneWindow(ReadRuntimeUrl(projectDir));
+                    return;
                 }
 
-                string serverScript = Path.Combine(ProjectDir, "src", "server.mjs");
+                string serverScript = Path.Combine(projectDir, "src", "server.mjs");
                 if (!File.Exists(serverScript))
                 {
                     MessageBox.Show(
-                        "找不到伺服器檔案：\n" + serverScript,
-                        "Antigravity 獨立監控面板",
+                        "Cannot find server entry file:\n" + serverScript,
+                        "Antigravity Local Monitor",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error
                     );
@@ -171,16 +278,18 @@ namespace AntigravityMonitorLauncher
                 Process ownedServer = null;
                 try
                 {
-                    if (!IsHealthy(url))
+                    if (!IsRecordedServerRunning(projectDir))
                     {
+                        string urlFile = Path.Combine(projectDir, "runtime-url.txt");
+                        try { if (File.Exists(urlFile)) File.Delete(urlFile); } catch { }
+
                         ProcessStartInfo nodePsi = new ProcessStartInfo
                         {
                             FileName = FindNodeExe(),
                             Arguments = "\"" + serverScript + "\"",
-                            WorkingDirectory = ProjectDir,
+                            WorkingDirectory = projectDir,
                             UseShellExecute = false,
-                            CreateNoWindow = true,
-                            WindowStyle = ProcessWindowStyle.Hidden
+                            CreateNoWindow = true
                         };
                         ownedServer = Process.Start(nodePsi);
 
@@ -188,8 +297,7 @@ namespace AntigravityMonitorLauncher
                         for (int i = 0; i < 40; i++)
                         {
                             Thread.Sleep(200);
-                            url = ReadRuntimeUrl();
-                            if (IsHealthy(url))
+                            if (IsRecordedServerRunning(projectDir))
                             {
                                 ready = true;
                                 break;
@@ -199,8 +307,8 @@ namespace AntigravityMonitorLauncher
                         if (!ready)
                         {
                             MessageBox.Show(
-                                "本機監控伺服器啟動逾時，請確認電腦已安裝 Node.js。",
-                                "Antigravity 獨立監控面板",
+                                "Local monitor server timed out during startup. Please ensure Node.js >= 22 is installed.",
+                                "Antigravity Local Monitor",
                                 MessageBoxButtons.OK,
                                 MessageBoxIcon.Warning
                             );
@@ -208,58 +316,24 @@ namespace AntigravityMonitorLauncher
                         }
                     }
 
-                    // Open the standalone desktop window immediately
-                    OpenStandaloneWindow(url);
+                    OpenStandaloneWindow(ReadRuntimeUrl(projectDir));
 
-                    // Run clean Windows tray host so user can reopen anytime or exit cleanly
                     Application.EnableVisualStyles();
                     Application.SetCompatibleTextRenderingDefault(false);
-
-                    NotifyIcon tray = new NotifyIcon();
-                    tray.Icon = LoadAppIcon();
-                    tray.Text = "Antigravity 獨立監控面板（純本機）";
-                    tray.Visible = true;
-
-                    ContextMenuStrip menu = new ContextMenuStrip();
-                    ToolStripMenuItem openItem = new ToolStripMenuItem("開啟監控視窗");
-                    openItem.Click += (s, e) => OpenStandaloneWindow(ReadRuntimeUrl());
-
-                    ToolStripMenuItem exitItem = new ToolStripMenuItem("結束監控程式");
-                    exitItem.Click += (s, e) =>
-                    {
-                        tray.Visible = false;
-                        tray.Dispose();
-                        Application.Exit();
-                    };
-
-                    menu.Items.Add(openItem);
-                    menu.Items.Add(new ToolStripSeparator());
-                    menu.Items.Add(exitItem);
-                    tray.ContextMenuStrip = menu;
-                    tray.DoubleClick += (s, e) => OpenStandaloneWindow(ReadRuntimeUrl());
-
-                    Application.Run();
+                    Application.Run(new MonitorTrayContext(projectDir, ownedServer));
                 }
                 catch (Exception ex)
                 {
+                    if (ownedServer != null)
+                    {
+                        try { if (!ownedServer.HasExited) ownedServer.Kill(); } catch { }
+                    }
                     MessageBox.Show(
-                        "啟動失敗：" + ex.Message,
-                        "Antigravity 獨立監控面板",
+                        "Failed to start monitor: " + ex.Message,
+                        "Antigravity Local Monitor",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error
                     );
-                }
-                finally
-                {
-                    if (ownedServer != null)
-                    {
-                        try
-                        {
-                            if (!ownedServer.HasExited) ownedServer.Kill();
-                        }
-                        catch { }
-                        try { ownedServer.Dispose(); } catch { }
-                    }
                 }
             }
         }

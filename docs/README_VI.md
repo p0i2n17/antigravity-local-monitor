@@ -4,7 +4,7 @@
 
 # Antigravity Local Monitor
 
-**Công cụ giám sát cục bộ độc lập không tiêm mã cho Google Antigravity — Thống kê đầy đủ Token/Chi phí lịch sử, số lần Compact và chuỗi suy nghĩ đa ngôn ngữ thời gian thực**
+**Công cụ giám sát cục bộ độc lập không tiêm mã cho Google Antigravity — Thống kê đầy đủ Token/Chi phí lịch sử, số lần Compact và dịch chuỗi suy nghĩ trực tiếp (11 ngôn ngữ song ngữ)**
 
 <p>
   <img src="https://img.shields.io/badge/Zero_Injection-No_CDP-16a34a?style=flat-square" alt="Zero Injection No CDP" />
