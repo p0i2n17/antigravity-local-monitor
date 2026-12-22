@@ -108,7 +108,7 @@ export const MODEL_PRICING = Object.freeze([
     input: 4.0,
     cache: 0.2,
     output: 20.0,
-    contextWindow: 200000,
+    contextWindow: 1000000,
   },
   {
     id: 'claude-sonnet-5-5',
@@ -116,15 +116,23 @@ export const MODEL_PRICING = Object.freeze([
     input: 2.0,
     cache: 0.1,
     output: 10.0,
-    contextWindow: 200000,
+    contextWindow: 1000000,
+  },
+  {
+    id: 'claude-haiku-5-5',
+    label: 'Claude Haiku 5.5',
+    input: 0.1,
+    cache: 0.01,
+    output: 0.5,
+    contextWindow: 1000000,
   },
   {
     id: 'claude-opus-4-6',
     label: 'Claude Opus 4.6',
-    input: 15.0,
-    cache: 1.5,
-    output: 75.0,
-    contextWindow: 200000,
+    input: 5.0,
+    cache: 0.5,
+    output: 25.0,
+    contextWindow: 1000000,
   },
   {
     id: 'claude-sonnet-4-6',
@@ -132,7 +140,7 @@ export const MODEL_PRICING = Object.freeze([
     input: 3.0,
     cache: 0.3,
     output: 15.0,
-    contextWindow: 200000,
+    contextWindow: 1000000,
   },
   {
     id: 'claude-haiku-4-5',
@@ -143,6 +151,60 @@ export const MODEL_PRICING = Object.freeze([
     contextWindow: 200000,
   },
 ]);
+
+// Known Antigravity internal model enum IDs observed in local conversation DBs
+export const KNOWN_MODEL_ENUMS = new Map([
+  [342, 'GPT-OSS 120B (Medium)'],
+  [1016, 'Gemini 3.1 Pro (High)'],
+  [1026, 'Claude Opus 4.6 (Thinking)'],
+  [1035, 'Claude Sonnet 4.6 (Thinking)'],
+  [1036, 'Gemini 3.1 Pro (Low)'],
+  [1071, 'Gemini 3.6 Flash (High)'],
+  [1084, 'Gemini 3.5 Flash (High)'],
+  [1132, 'Gemini 3.5 Flash (High)'],
+  [1196, 'Gemini 3.6 Flash'],
+  [1298, 'Gemini 3.7 Flash'],
+  [1301, 'Gemini 3.7 Flash'],
+  [1318, 'Gemini 3.8 Flash (High)'],
+  [1319, 'Gemini 3.8 Flash (Medium)'],
+  [1320, 'Gemini 3.8 Flash'],
+  [1322, 'Gemini 3.8 Flash'],
+  [1400, 'Claude Opus 5.5 (Low)'],
+  [1401, 'Claude Opus 5.5 (Medium)'],
+  [1402, 'Claude Opus 5.5 (High)'],
+  [1404, 'Claude Sonnet 5.5 (Medium)'],
+  [1405, 'Claude Sonnet 5.5 (High)'],
+  [1417, 'Gemini 4 Argon (High)'],
+  [1418, 'Gemini 4 Argon (Medium)'],
+  [1419, 'Gemini 4 Argon (Low)'],
+  [1427, 'Gemini 4 Carbon (High)'],
+  [1437, 'Gemini 4 Carbon (Medium)'],
+  [1438, 'Gemini 4 Carbon (Low)'],
+  [1525, 'Gemini 4 Hydrogen (High)'],
+  [1526, 'Gemini 4 Hydrogen (Medium)'],
+  [1527, 'Gemini 4 Hydrogen (Low)'],
+  [1528, 'Gemini 4 Hydrogen (XHigh)'],
+  [1530, 'Gemini 4 Hydrogen (High)'],
+  [1531, 'Gemini 4 Hydrogen (XHigh)'],
+  [1532, 'Gemini 4 Neon (High)'],
+  [1533, 'Gemini 4 Neon (Medium)'],
+  [1535, 'Gemini 4 Neon (XHigh)'],
+  [1537, 'Orchestrator (Neon)'],
+  [1667, 'Orchestrator (Carbon)'],
+  [1668, 'Orchestrator (Argon)'],
+  [1669, 'Gemini 4 Hydrogen (Orchestrator)'],
+]);
+
+export function resolveDbModelLabel({ modelEnum = 0, label = '', slug = '' } = {}) {
+  const enumName = KNOWN_MODEL_ENUMS.get(Number(modelEnum)) || '';
+  const cleanLabel = String(label || '').trim();
+  const cleanSlug = String(slug || '').trim();
+  // Prefer canonical enum label when UI label omits version number (e.g. "Gemini Neon" -> "Gemini 4 Neon")
+  if (enumName && (!cleanLabel || /^gemini\s+(?:neon|carbon|argon|hydrogen)\b/i.test(cleanLabel))) {
+    return enumName;
+  }
+  return cleanLabel || enumName || cleanSlug || '';
+}
 
 export function normalizeModelSlug(raw = '') {
   return String(raw || '')
@@ -180,6 +242,7 @@ export function formatModelDisplay(raw = '') {
     low: 'Low',
     minimal: 'Minimal',
     thinking: 'Thinking',
+    orchestrator: 'Orchestrator',
   };
 
   const parts = withoutParen.split(/[-_\s]+/).filter(Boolean);
@@ -194,7 +257,16 @@ export function formatModelDisplay(raw = '') {
     effort = effortMap[effort.toLowerCase()] || effort;
   }
 
-  const filtered = parts.filter((p) => p.toLowerCase() !== 'tiered');
+  // Normalize "Gemini Neon" -> "Gemini 4 Neon" etc.
+  const filtered = parts.filter((p) => p.toLowerCase() !== 'tiered' && p.toLowerCase() !== 's');
+  if (
+    filtered.length >= 2 &&
+    filtered[0].toLowerCase() === 'gemini' &&
+    ['neon', 'carbon', 'argon', 'hydrogen'].includes(filtered[1].toLowerCase())
+  ) {
+    filtered.splice(1, 0, '4');
+  }
+
   const nice = filtered
     .map((p) => {
       const low = p.toLowerCase();
@@ -228,8 +300,19 @@ export function resolveModelRate(rawModel, timestampMs = Date.now()) {
     else if (key.includes('carbon')) match = MODEL_PRICING.find((r) => r.id === 'gemini-4-carbon');
     else if (key.includes('argon')) match = MODEL_PRICING.find((r) => r.id === 'gemini-4-argon');
     else if (key.includes('hydrogen')) match = MODEL_PRICING.find((r) => r.id === 'gemini-4-hydrogen');
-    else if (key.includes('flash') && key.includes('3')) match = MODEL_PRICING.find((r) => r.id === 'gemini-3-flash');
-    else if (key.includes('pro') && key.includes('3')) match = MODEL_PRICING.find((r) => r.id === 'gemini-3.1-pro');
+    else if (key.includes('gemini-pro-default') || (key.includes('pro') && key.includes('3'))) {
+      match = MODEL_PRICING.find((r) => r.id === 'gemini-3.1-pro');
+    } else if (key.includes('gemini-default') || (key.includes('flash') && key.includes('3'))) {
+      match = MODEL_PRICING.find((r) => r.id === 'gemini-3-flash');
+    } else if (key.includes('opus') && key.includes('4-6')) {
+      match = MODEL_PRICING.find((r) => r.id === 'claude-opus-4-6');
+    } else if (key.includes('sonnet') && key.includes('4-6')) {
+      match = MODEL_PRICING.find((r) => r.id === 'claude-sonnet-4-6');
+    } else if (key.includes('opus') && key.includes('5-5')) {
+      match = MODEL_PRICING.find((r) => r.id === 'claude-opus-5-5');
+    } else if (key.includes('sonnet') && key.includes('5-5')) {
+      match = MODEL_PRICING.find((r) => r.id === 'claude-sonnet-5-5');
+    }
   }
   if (!match) return null;
 

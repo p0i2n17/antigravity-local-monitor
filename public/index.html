@@ -167,7 +167,7 @@
         </div>
       </section>
 
-      <!-- TAB 2: Usage & Cost Dashboard (Powertools-inspired) -->
+      <!-- TAB 2: Usage & Cost Dashboard -->
       <section id="tab-usage" class="tab-view">
         <div class="subtoolbar">
           <div class="segmented" id="rangeToggle" role="group" aria-label="時間範圍">
@@ -177,7 +177,7 @@
             <button data-range="30d">近 30 天</button>
             <button data-range="all">全部</button>
           </div>
-          <div class="subtoolbar-note" id="usageSummaryNote">統計依據本機 transcript.jsonl 精確紀錄與官方公開 API 單價換算</div>
+          <div class="subtoolbar-note" id="usageSummaryNote">統計依據本機完整對話紀錄與公開 API 單價換算</div>
         </div>
 
         <!-- 4 KPI Cards -->
@@ -304,7 +304,7 @@
               <li><span class="check-ok">✓</span> 僅監聽本機回環位址 <code>127.0.0.1</code>，拒絕外部連線</li>
               <li><span class="check-ok">✓</span> 未開啟 <code>--remote-debugging-port</code>，完全不注入 Antigravity 記憶體</li>
               <li><span class="check-ok">✓</span> 未修改 Antigravity 主程式、<code>app.asar</code> 或任何啟動捷徑</li>
-              <li><span class="check-ok">✓</span> 純唯讀解析本機 <code>transcript.jsonl</code>，不讀取 Google 帳號憑證或 OAuth Token</li>
+              <li><span class="check-ok">✓</span> 純唯讀解析本機對話紀錄（活躍對話採快照讀取不鎖定主程式），不讀取 Google 帳號憑證或 OAuth Token</li>
               <li id="securityTranslateLine"><span class="check-ok">✓</span> 翻譯引擎：Google 翻譯（免費接口；處理客戶機密時可隨時關掉自動翻譯或切回本機 Ollama）</li>
             </ul>
           </div>

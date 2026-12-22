@@ -8,11 +8,11 @@
    - 透過 SSE 即時監看本機對話紀錄，每完成一個思考／工具步驟自動刷新，並於時間軸標記每次上下文壓縮（Compact）節點與總壓縮次數。
    - 支援 **Google 翻譯（繁體中文、自動批次、保護程式碼與路徑不被翻壞、內建快取與限流退避）** 與 **本機 Ollama（100% 離線不離機）** 雙模式切換。
    - 頂部內建一鍵開關：**自動翻譯**、**雙語對照 / 僅中文**、**翻譯全部**、**全部收合**。
-2. **用量與費用概覽（參考 Powertools 風格）**
+2. **用量與費用概覽**
    - 支援 **今日 / 24 小時 / 近 7 天 / 近 30 天 / 全部** 區間篩選。
    - 支援 **`NT$` / `US$`** 幣別切換（可自訂離線匯率）與 **`K/M` / `萬億`** 單位切換。
-   - 包含 4 張核心統計卡（總 Token 拆解、參考 API 費用與快取節省金額、快取命中率、請求與對話數）、每日消耗趨勢圖、各模型費用占比，以及最燒額度對話排行（點擊任一列直接檢視完整思考鏈）。
-   - 自動從歷史 `<USER_SETTINGS_CHANGE>` 還原舊版對話使用的模型名稱，精準還原 30 天以上歷史費用。
+   - 包含 4 張核心統計卡（總 Token 拆解、參考 API 費用與快取節省金額、快取命中率、請求／對話／壓縮數）、每日消耗趨勢圖、各模型費用占比，以及最燒額度對話排行（點擊任一列直接檢視完整思考鏈）。
+   - 直接唯讀解析本機 `conversations/*.db` 的 `gen_metadata` 與 `brain/*/transcript.jsonl`，完整覆蓋全部歷史對話與模型費用。
 3. **請求紀錄明細**
    - 依時間、對話、模型或工具篩選每筆 API 請求的 Input / Cache Read / Output Token、快取率與參考費用。
 4. **真正獨立的 Windows 桌面程式**
@@ -22,7 +22,7 @@
 ## 安全與合規設計
 
 - **不掛載 Antigravity 主程式**：不開啟 `--remote-debugging-port`（無 CDP 注入），不修改 `Antigravity.exe`、`app.asar` 或任何 Antigravity 捷徑。
-- **純唯讀本機紀錄**：僅唯讀解析 `%USERPROFILE%\.gemini\antigravity\brain\` 底下的 `transcript.jsonl` / `transcript_full.jsonl` 與 `chapter_titles/*.pb`，不碰 SQLite 資料庫，也不讀取任何 Google OAuth Token 或帳號憑證。
+- **純唯讀本機紀錄**：唯讀解析 `%USERPROFILE%\.gemini\antigravity\conversations\*.db`（已關閉對話用 `immutable=1` 無鎖讀取，活躍對話先複製臨時快照再讀，完全不鎖定 Antigravity）與 `brain\` 下的 `transcript.jsonl`，不讀取任何 Google OAuth Token 或帳號憑證。
 - **僅監聽回環位址**：本機伺服器嚴格綁定 `127.0.0.1` 並驗證 `Host` 標頭，拒絕外部網路存取。
 - **翻譯可隨時切為 100% 離線**：預設使用免費免登入 Google 翻譯；處理敏感或機密專案時，可於頂部取消勾選「自動翻譯」，或於「單價與設定」改用本機 Ollama（強制鎖定 `127.0.0.1`）。
 
