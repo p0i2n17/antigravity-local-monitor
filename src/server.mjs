@@ -19,7 +19,7 @@ import {
   translateWithLocalOllama,
 } from './translator.mjs';
 import { SUPPORTED_CURRENCIES, createFxStore } from './fx.mjs';
-import { buildDemoConversationDetail, buildDemoOverview } from './demo-data.mjs';
+import { buildDemoConversationDetail, buildDemoOverview, getDemoTranslation } from './demo-data.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -36,6 +36,7 @@ const VALID_CURRENCIES = new Set(SUPPORTED_CURRENCIES.map((c) => c.code));
 
 const DEFAULT_SETTINGS = {
   theme: 'dark',
+  uiLang: 'zh-TW',
   currency: 'TWD',
   fxRate: 32.5,
   fxAutoUpdate: true,
@@ -71,6 +72,9 @@ function saveSettings(patch) {
   const current = loadSettings();
   const next = { ...current };
   if (patch.theme === 'dark' || patch.theme === 'light') next.theme = patch.theme;
+  if (typeof patch.uiLang === 'string') {
+    next.uiLang = resolveTranslateLang(patch.uiLang).code;
+  }
   if (typeof patch.currency === 'string' && VALID_CURRENCIES.has(patch.currency)) next.currency = patch.currency;
   if (Number.isFinite(Number(patch.fxRate)) && Number(patch.fxRate) > 0 && Number(patch.fxRate) < 100000) {
     next.fxRate = Number(patch.fxRate);
@@ -200,7 +204,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true,
         app: 'antigravity-local-monitor',
-        version: '1.2.0',
+        version: '1.2.1',
         demo: DEMO_MODE,
         pid: process.pid,
         brainDir: getBrainDir(),
@@ -309,6 +313,17 @@ const server = http.createServer(async (req, res) => {
       const settings = loadSettings();
       const engine = body.engine || settings.translateEngine || 'google';
       const targetLang = body.targetLang || settings.translateTargetLang || 'zh-TW';
+      if (DEMO_MODE) {
+        const demoHit = getDemoTranslation(body.text, targetLang);
+        if (demoHit) {
+          return sendJson(res, 200, {
+            translated: demoHit,
+            engine,
+            targetLang,
+            cached: true,
+          });
+        }
+      }
       if (engine === 'google') {
         const result = await translateWithGoogle({
           text: body.text,

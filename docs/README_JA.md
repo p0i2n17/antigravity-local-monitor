@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="../assets/logo.svg" width="76" height="76" alt="Antigravity Local Monitor Logo" />
+
 # Antigravity Local Monitor
 
 **Google Antigravity 向けゼロインジェクション・ローカル専用モニター — 全履歴トークン／コスト集計・圧縮回数・リアルタイム多言語思考プロセス表示**
@@ -17,7 +19,13 @@
   <a href="../README_EN.md">English</a> |
   <a href="README_ZH_CN.md">简体中文</a> |
   <strong>日本語</strong> |
-  <a href="README_KO.md">한국어</a>
+  <a href="README_KO.md">한국어</a> |
+  <a href="README_ES.md">Español</a> |
+  <a href="README_FR.md">Français</a> |
+  <a href="README_DE.md">Deutsch</a> |
+  <a href="README_VI.md">Tiếng Việt</a> |
+  <a href="README_TH.md">ไทย</a> |
+  <a href="README_PT_BR.md">Português (BR)</a>
 </p>
 
 </div>
@@ -32,8 +40,8 @@
     <th width="50%">全履歴トークン・キャッシュ節約・推定コスト一覧</th>
   </tr>
   <tr>
-    <td><img src="images/thinking-bilingual.png" alt="Live Bilingual Chain of Thought" width="100%" /></td>
-    <td><img src="images/usage-dashboard.png" alt="Usage and Cost Dashboard" width="100%" /></td>
+    <td><img src="images/thinking-ja.png" alt="リアルタイム思考プロセス（日本語対訳）" width="100%" /></td>
+    <td><img src="images/usage-ja.png" alt="使用量と推定コストダッシュボード" width="100%" /></td>
   </tr>
 </table>
 
@@ -44,7 +52,7 @@
 * **ゼロインジェクション・CDP 不使用・読み取り専用**：`--remote-debugging-port` の有効化や `Antigravity.exe` / `app.asar` / ショートカットの変更は一切行いません。`conversations/*.db` をロックレス読み取り（履歴は `immutable=1`、アクティブ会話は一時スナップショット）で安全に解析します。
 * **全履歴のトークン＆推定 API コスト集計**：過去すべての会話とモデル（Gemini 3.x / 4、Claude 4.6 / 5.5 など）を漏れなく集計し、キャッシュヒット率・節約額・コンテキスト圧縮（Compact）回数を可視化します。
 * **多通貨＆自動為替更新**：`JPY / USD / TWD / CNY / KRW / HKD / EUR` に対応し、24 時間ごとの公開為替レート自動更新（オフライン固定レート切替可）を備えています。
-* **11 言語のリアルタイム思考プロセス翻訳**：ログイン不要の **Google 翻訳**（コード・パス保護＋ローカルキャッシュ付き）と、完全オフラインの **ローカル Ollama (`127.0.0.1`)** をワンクリックで切り替え可能です。
+* **11 言語 UI＆リアルタイム思考プロセス翻訳**：UI 表示と翻訳先のどちらも 11 言語に対応。ログイン不要の **Google 翻訳**（コード・パス保護＋ローカルキャッシュ付き）と、完全オフラインの **ローカル Ollama (`127.0.0.1`)** をワンクリックで切り替え可能です。
 * **独立 Windows デスクトップアプリ**：外部 npm パッケージ不要（Node.js `>= 22` 標準機能のみ）。`.\build.ps1` で独立ウィンドウ＆タスクトレイ常駐の `AntigravityMonitor.exe` を即座にビルドできます。
 
 ## クイックスタート

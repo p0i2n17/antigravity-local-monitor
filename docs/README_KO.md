@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="../assets/logo.svg" width="76" height="76" alt="Antigravity Local Monitor Logo" />
+
 # Antigravity Local Monitor
 
 **Google Antigravity 전용 제로 인젝션 로컬 독립 모니터 — 전체 토큰/비용 통계, 압축(Compact) 횟수 및 실시간 다국어 사고 과정 뷰어**
@@ -17,7 +19,13 @@
   <a href="../README_EN.md">English</a> |
   <a href="README_ZH_CN.md">简体中文</a> |
   <a href="README_JA.md">日本語</a> |
-  <strong>한국어</strong>
+  <strong>한국어</strong> |
+  <a href="README_ES.md">Español</a> |
+  <a href="README_FR.md">Français</a> |
+  <a href="README_DE.md">Deutsch</a> |
+  <a href="README_VI.md">Tiếng Việt</a> |
+  <a href="README_TH.md">ไทย</a> |
+  <a href="README_PT_BR.md">Português (BR)</a>
 </p>
 
 </div>
@@ -32,8 +40,8 @@
     <th width="50%">전체 토큰·캐시 절약·추정 비용 대시보드</th>
   </tr>
   <tr>
-    <td><img src="images/thinking-bilingual.png" alt="Live Bilingual Chain of Thought" width="100%" /></td>
-    <td><img src="images/usage-dashboard.png" alt="Usage and Cost Dashboard" width="100%" /></td>
+    <td><img src="images/thinking-ko.png" alt="실시간 이중 언어 사고 과정" width="100%" /></td>
+    <td><img src="images/usage-ko.png" alt="사용량 및 비용 대시보드" width="100%" /></td>
   </tr>
 </table>
 
@@ -44,7 +52,7 @@
 * **제로 인젝션 · No CDP · 읽기 전용**: `--remote-debugging-port`를 열거나 `Antigravity.exe` / `app.asar` / 바로가기를 수정하지 않습니다. `conversations/*.db`를 잠금 없는 읽기 전용(`immutable=1` / 활성 대화는 임시 스냅샷)으로 안전하게 분석합니다.
 * **전체 과거 토큰 및 API 비용 집계**: 과거 모든 대화의 모델과 토큰을 누락 없이 복원하며, 캐시 적중률·절약액·컨텍스트 압축(Compact) 횟수를 한눈에 보여줍니다.
 * **다중 통화 + 자동 환율 업데이트**: `KRW / USD / TWD / CNY / JPY / HKD / EUR` 지원 및 24시간 주기 공개 환율 자동 갱신(오프라인 수동 환율 전환 가능).
-* **11개 언어 실시간 사고 과정 번역**: 로그인 없는 **Google 번역**(코드/경로 자동 보호 및 로컬 캐시)과 100% 오프라인 **로컬 Ollama(`127.0.0.1`)** 중 자유롭게 선택할 수 있습니다.
+* **11개 언어 UI 및 실시간 사고 과정 번역**: 인터페이스와 번역 대상 모두 11개 언어를 지원하며, 로그인 없는 **Google 번역**(코드/경로 자동 보호 및 로컬 캐시)과 100% 오프라인 **로컬 Ollama(`127.0.0.1`)** 중 자유롭게 선택할 수 있습니다.
 * **독립 Windows 데스크톱 앱**: 외부 npm 의존성 없음(Node.js `>= 22`). `.\build.ps1`로 독립 창과 시스템 트레이를 지원하는 `AntigravityMonitor.exe`를 즉시 빌드할 수 있습니다.
 
 ## 빠른 시작

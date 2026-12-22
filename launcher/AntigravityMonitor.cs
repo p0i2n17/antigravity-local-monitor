@@ -122,12 +122,19 @@ namespace AntigravityMonitorLauncher
 
         private static Icon LoadAppIcon()
         {
-            string icoPath = Path.Combine(ProjectDir, "antigravity.ico");
-            try
+            string[] candidates = new string[]
             {
-                if (File.Exists(icoPath)) return new Icon(icoPath);
+                Path.Combine(ProjectDir, "assets", "icon.ico"),
+                Path.Combine(ProjectDir, "antigravity.ico")
+            };
+            foreach (string icoPath in candidates)
+            {
+                try
+                {
+                    if (File.Exists(icoPath)) return new Icon(icoPath);
+                }
+                catch { }
             }
-            catch { }
             return SystemIcons.Application;
         }
 

@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Antigravity 獨立監控面板</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -13,15 +14,12 @@
       <div class="sidebar-top">
         <div class="brand-row">
           <div class="brand-mark" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-              <path d="M12 3L4.5 20.5H8.3L12 11.4L15.7 20.5H19.5L12 3Z" fill="currentColor" />
-              <path d="M9.4 15.8H14.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-            </svg>
+            <img src="/favicon.svg" width="30" height="30" alt="" />
           </div>
           <div class="brand-text">
-            <span class="brand-title">Antigravity 監控</span>
+            <span class="brand-title" data-i18n="brandTitle">Antigravity 監控</span>
             <span class="security-pill" title="僅讀取本機對話紀錄，不掛載主程式、不連外網">
-              <span class="dot-safe"></span>純本機 · 0 風險
+              <span class="dot-safe"></span><span data-i18n="safePill">純本機 · 0 風險</span>
             </span>
           </div>
         </div>
@@ -32,27 +30,27 @@
               <path d="M12 3a7 7 0 0 0-4 12.74V18a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 3Z"/>
               <path d="M9 21h6"/>
             </svg>
-            <span>即時思考鏈</span>
+            <span data-i18n="navThinking">即時思考鏈</span>
           </button>
           <button class="nav-item" data-tab="usage">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 3v18h18"/>
               <path d="M7 15l4-4 4 2 5-6"/>
             </svg>
-            <span>用量與費用</span>
+            <span data-i18n="navUsage">用量與費用</span>
           </button>
           <button class="nav-item" data-tab="requests">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
             </svg>
-            <span>請求紀錄</span>
+            <span data-i18n="navRequests">請求紀錄</span>
           </button>
           <button class="nav-item" data-tab="settings">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="3"/>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
             </svg>
-            <span>單價與設定</span>
+            <span data-i18n="navSettings">單價與設定</span>
           </button>
         </nav>
       </div>
@@ -60,10 +58,10 @@
       <div class="sidebar-divider"></div>
 
       <div class="sidebar-convs-header">
-        <span class="section-caption">最近對話 <span id="convCountBadge" class="muted-count"></span></span>
+        <span class="section-caption"><span data-i18n="recentConvs">最近對話</span> <span id="convCountBadge" class="muted-count"></span></span>
         <label class="mini-switch" title="有新步驟寫入時自動切換並捲動至最新對話">
           <input type="checkbox" id="autoFollowToggle" checked />
-          <span>自動追蹤</span>
+          <span data-i18n="autoFollow">自動追蹤</span>
         </label>
       </div>
 
@@ -112,7 +110,7 @@
             <button data-unit="compact" class="active">K/M</button>
             <button data-unit="zh">萬/億</button>
           </div>
-          <button id="refreshBtn" class="ghost-btn" title="立即重新讀取本機紀錄">重新整理</button>
+          <button id="refreshBtn" class="ghost-btn" data-i18n="refresh" title="立即重新讀取本機紀錄">重新整理</button>
         </div>
       </header>
 
@@ -122,7 +120,7 @@
           <div class="conv-metrics-left">
             <div class="context-meter">
               <div class="context-meter-label">
-                <span>目前上下文</span>
+                <span data-i18n="ctxCurrent">目前上下文</span>
                 <strong id="convContextVal" class="mono">0 / 1M</strong>
               </div>
               <div class="progress-track">
@@ -130,19 +128,19 @@
               </div>
             </div>
             <div class="metric-chip">
-              <span class="chip-label">本串 Token</span>
+              <span class="chip-label" data-i18n="convTokens">本串 Token</span>
               <strong id="convTotalTokens" class="mono">0</strong>
             </div>
             <div class="metric-chip">
-              <span class="chip-label">快取命中</span>
+              <span class="chip-label" data-i18n="cacheHit">快取命中</span>
               <strong id="convCacheHit" class="mono text-cache">0%</strong>
             </div>
             <div class="metric-chip">
-              <span class="chip-label">壓縮次數</span>
+              <span class="chip-label" data-i18n="compactions">壓縮次數</span>
               <strong id="convCompactions" class="mono">0 次</strong>
             </div>
             <div class="metric-chip">
-              <span class="chip-label">參考費用</span>
+              <span class="chip-label" data-i18n="estCost">參考費用</span>
               <strong id="convCostVal" class="mono text-accent">NT$0.00</strong>
             </div>
           </div>
@@ -163,17 +161,17 @@
             </select>
             <label class="mini-switch" title="切換自動翻譯最新思考步驟（處理機密資料時可先取消勾選）">
               <input type="checkbox" id="quickAutoTranslateToggle" checked />
-              <span>自動翻譯</span>
+              <span data-i18n="autoTranslate">自動翻譯</span>
             </label>
             <label class="mini-switch" title="同時顯示譯文與原文">
               <input type="checkbox" id="quickBilingualToggle" checked />
-              <span>雙語</span>
+              <span data-i18n="bilingual">雙語</span>
             </label>
-            <button id="translateAllBtn" class="ghost-btn small">翻譯全部</button>
-            <button id="toggleExpandAllBtn" class="ghost-btn small">全部收合</button>
+            <button id="translateAllBtn" class="ghost-btn small" data-i18n="translateAll">翻譯全部</button>
+            <button id="toggleExpandAllBtn" class="ghost-btn small" data-i18n="collapseAll">全部收合</button>
             <label class="mini-switch">
               <input type="checkbox" id="showRepliesToggle" />
-              <span>含回覆摘要</span>
+              <span data-i18n="showReplies">含回覆摘要</span>
             </label>
           </div>
         </div>
@@ -189,19 +187,19 @@
       <section id="tab-usage" class="tab-view">
         <div class="subtoolbar">
           <div class="segmented" id="rangeToggle" role="group" aria-label="時間範圍">
-            <button data-range="today">今日</button>
-            <button data-range="24h">24 小時</button>
-            <button data-range="7d" class="active">近 7 天</button>
-            <button data-range="30d">近 30 天</button>
-            <button data-range="all">全部</button>
+            <button data-range="today" data-i18n="rangeToday">今日</button>
+            <button data-range="24h" data-i18n="range24h">24 小時</button>
+            <button data-range="7d" class="active" data-i18n="range7d">近 7 天</button>
+            <button data-range="30d" data-i18n="range30d">近 30 天</button>
+            <button data-range="all" data-i18n="rangeAll">全部</button>
           </div>
-          <div class="subtoolbar-note" id="usageSummaryNote">統計依據本機完整對話紀錄與公開 API 單價換算</div>
+          <div class="subtoolbar-note" id="usageSummaryNote" data-i18n="usageNote">統計依據本機完整對話紀錄與公開 API 單價換算</div>
         </div>
 
         <!-- 4 KPI Cards -->
         <div class="kpi-grid">
           <div class="panel kpi-card">
-            <div class="kpi-label">總 Token 消耗</div>
+            <div class="kpi-label" data-i18n="kpiTotalTokens">總 Token 消耗</div>
             <div id="kpiTotalTokens" class="kpi-value mono">0</div>
             <div class="token-split-bar" id="kpiTokenSplitBar">
               <span class="seg-in" style="width:0%"></span>
@@ -212,19 +210,19 @@
           </div>
 
           <div class="panel kpi-card">
-            <div class="kpi-label">參考 API 費用</div>
+            <div class="kpi-label" data-i18n="kpiEstCost">參考 API 費用</div>
             <div id="kpiCost" class="kpi-value mono">NT$0.00</div>
             <div id="kpiSavings" class="kpi-sub text-cache mono">快取已省 NT$0.00</div>
           </div>
 
           <div class="panel kpi-card">
-            <div class="kpi-label">快取命中率</div>
+            <div class="kpi-label" data-i18n="kpiCacheHit">快取命中率</div>
             <div id="kpiCacheHit" class="kpi-value mono text-cache">0.0%</div>
             <div id="kpiCacheTokens" class="kpi-sub mono">快取讀取 0 tokens</div>
           </div>
 
           <div class="panel kpi-card">
-            <div class="kpi-label">請求次數 / 活躍對話</div>
+            <div class="kpi-label" data-i18n="kpiRequests">請求次數 / 活躍對話</div>
             <div id="kpiRequests" class="kpi-value mono">0</div>
             <div id="kpiConvsAvg" class="kpi-sub mono">0 筆對話 · 均 0 / 次</div>
           </div>
@@ -234,10 +232,10 @@
         <div class="analytics-grid">
           <div class="panel chart-panel">
             <div class="panel-header">
-              <h2>每日趨勢</h2>
+              <h2 data-i18n="dailyTrend">每日趨勢</h2>
               <div class="segmented small" id="chartMetricToggle">
-                <button data-metric="cost" class="active">費用</button>
-                <button data-metric="tokens">Token</button>
+                <button data-metric="cost" class="active" data-i18n="metricCost">費用</button>
+                <button data-metric="tokens" data-i18n="metricTokens">Token</button>
               </div>
             </div>
             <div id="dailyChartWrap" class="chart-wrap"></div>
@@ -245,7 +243,7 @@
 
           <div class="panel model-panel">
             <div class="panel-header">
-              <h2>各模型費用與 Token 占比</h2>
+              <h2 data-i18n="modelShare">各模型費用與 Token 占比</h2>
             </div>
             <div id="modelBreakdownList" class="model-list"></div>
           </div>
@@ -254,22 +252,22 @@
         <!-- Top Conversations Ranking -->
         <div class="panel table-panel">
           <div class="panel-header">
-            <h2>最燒額度對話排行</h2>
-            <span class="panel-hint">點擊任一對話可直接檢視完整思考鏈</span>
+            <h2 data-i18n="topConvs">最燒額度對話排行</h2>
+            <span class="panel-hint" data-i18n="topConvsHint">點擊任一對話可直接檢視完整思考鏈</span>
           </div>
           <div class="table-scroll">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>對話標題</th>
-                  <th>主要模型</th>
-                  <th class="num">請求</th>
-                  <th class="num">壓縮</th>
-                  <th class="num">輸入</th>
-                  <th class="num">快取讀取</th>
-                  <th class="num">輸出</th>
-                  <th class="num">快取率</th>
-                  <th class="num">參考費用</th>
+                  <th data-i18n="thTitle">對話標題</th>
+                  <th data-i18n="thModel">主要模型</th>
+                  <th class="num" data-i18n="thReqs">請求</th>
+                  <th class="num" data-i18n="thCompact">壓縮</th>
+                  <th class="num" data-i18n="thInput">輸入</th>
+                  <th class="num" data-i18n="thCache">快取讀取</th>
+                  <th class="num" data-i18n="thOutput">輸出</th>
+                  <th class="num" data-i18n="thCacheRate">快取率</th>
+                  <th class="num" data-i18n="thCost">參考費用</th>
                 </tr>
               </thead>
               <tbody id="rankingTableBody"></tbody>
@@ -296,15 +294,15 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>時間</th>
-                  <th>對話</th>
-                  <th>模型</th>
-                  <th class="num">輸入</th>
-                  <th class="num">快取讀取</th>
-                  <th class="num">輸出</th>
-                  <th class="num">快取率</th>
-                  <th class="num">參考費用</th>
-                  <th>工具</th>
+                  <th data-i18n="thTime">時間</th>
+                  <th data-i18n="thConv">對話</th>
+                  <th data-i18n="thModel">模型</th>
+                  <th class="num" data-i18n="thInput">輸入</th>
+                  <th class="num" data-i18n="thCache">快取讀取</th>
+                  <th class="num" data-i18n="thOutput">輸出</th>
+                  <th class="num" data-i18n="thCacheRate">快取率</th>
+                  <th class="num" data-i18n="thCost">參考費用</th>
+                  <th data-i18n="thTools">工具</th>
                 </tr>
               </thead>
               <tbody id="requestsTableBody"></tbody>
@@ -386,8 +384,24 @@
           </div>
 
           <div class="panel settings-card">
-            <h2>幣別、匯率與顯示偏好</h2>
-            <div class="setting-row toggle-row" style="border-top:none;padding-top:0">
+            <h2 data-i18n="fxSettingsTitle">幣別、匯率與顯示偏好</h2>
+            <div class="setting-row">
+              <label for="uiLangSelect" data-i18n="uiLangLabel">介面語言</label>
+              <select id="uiLangSelect" class="select-input">
+                <option value="zh-TW">繁體中文 (zh-TW)</option>
+                <option value="zh-CN">简体中文 (zh-CN)</option>
+                <option value="en">English (en)</option>
+                <option value="ja">日本語 (ja)</option>
+                <option value="ko">한국어 (ko)</option>
+                <option value="es">Español (es)</option>
+                <option value="fr">Français (fr)</option>
+                <option value="de">Deutsch (de)</option>
+                <option value="vi">Tiếng Việt (vi)</option>
+                <option value="th">ไทย (th)</option>
+                <option value="pt-BR">Português (BR)</option>
+              </select>
+            </div>
+            <div class="setting-row toggle-row">
               <div>
                 <div class="setting-title">自動更新公開匯率（每 24 小時）</div>
                 <div class="setting-sub">僅抓取 open.er-api.com 公開匯率表，不傳送任何本機資料；關閉則使用下方手動匯率</div>
@@ -436,6 +450,7 @@
   </div>
 
   <div id="toast" class="toast" aria-live="polite"></div>
+  <script src="/i18n.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

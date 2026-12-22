@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/logo.svg" width="76" height="76" alt="Antigravity Local Monitor Logo" />
+
 # Antigravity Local Monitor
 
 **Zero-Injection, Read-Only Local Desktop Monitor for Google Antigravity — Full Historical Token/Cost Analytics, Compaction Tracking & Live Multilingual Chain-of-Thought**
@@ -19,7 +21,13 @@
   <strong>English</strong> |
   <a href="docs/README_ZH_CN.md">简体中文</a> |
   <a href="docs/README_JA.md">日本語</a> |
-  <a href="docs/README_KO.md">한국어</a>
+  <a href="docs/README_KO.md">한국어</a> |
+  <a href="docs/README_ES.md">Español</a> |
+  <a href="docs/README_FR.md">Français</a> |
+  <a href="docs/README_DE.md">Deutsch</a> |
+  <a href="docs/README_VI.md">Tiếng Việt</a> |
+  <a href="docs/README_TH.md">ไทย</a> |
+  <a href="docs/README_PT_BR.md">Português (BR)</a>
 </p>
 
 </div>
@@ -36,8 +44,8 @@
     <th width="50%">Full Historical Token, Cache Savings & Cost Dashboard</th>
   </tr>
   <tr>
-    <td><img src="docs/images/thinking-bilingual.png" alt="Live Bilingual Chain of Thought" width="100%" /></td>
-    <td><img src="docs/images/usage-dashboard.png" alt="Token and Cost Dashboard" width="100%" /></td>
+    <td><img src="docs/images/thinking-en.png" alt="Live Bilingual Chain of Thought" width="100%" /></td>
+    <td><img src="docs/images/usage-en.png" alt="Token and Cost Dashboard" width="100%" /></td>
   </tr>
 </table>
 
@@ -52,9 +60,9 @@
   * Parses `conversations/*.db` (`gen_metadata` + `steps`) alongside `brain/*/transcript.jsonl` to recover complete historical usage across Gemini 3.x / 4 and Claude 4.6 / 5.5 models.
   * Time ranges (`Today`, `24h`, `7d`, `30d`, `All`), daily trend bar chart, model cost share, cache hit rate & cache savings, **context compaction (`Compact`) counts**, top conversations ranking, and filterable per-request ledger.
   * **Multi-Currency + Auto FX Rates**: Supports `TWD / USD / CNY / JPY / KRW / HKD / EUR` with optional 24-hour automatic exchange rate refresh (`open.er-api.com`) or fully offline manual rates.
-* **Live Chain-of-Thought + 11-Language Translation**
+* **Live Chain-of-Thought + 11-Language UI & Translation**
   * Streams new steps via Server-Sent Events (SSE) with inline amber `Compact #N` dividers and per-step token/cost badges.
-  * Choose from **11 target languages** (`zh-TW`, `zh-CN`, `en`, `ja`, `ko`, `es`, `fr`, `de`, `vi`, `th`, `pt-BR`) in **Bilingual** or **Translated-only** view.
+  * Both the **interface and thought translation** support **11 languages** (`zh-TW`, `zh-CN`, `en`, `ja`, `ko`, `es`, `fr`, `de`, `vi`, `th`, `pt-BR`) in **Bilingual** or **Translated-only** view.
   * **Two Translation Engines**:
     * **Google Translate (default, no API key)**: Batched POST transport, masks code blocks / inline code / URLs / Windows paths before translating, with local disk caching and rate-limit pacing.
     * **Local Ollama (100% offline)**: Strictly locked to `127.0.0.1` loopback — recommended for confidential client work or proprietary codebases.

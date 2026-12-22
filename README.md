@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/logo.svg" width="76" height="76" alt="Antigravity Local Monitor Logo" />
+
 # Antigravity Local Monitor
 
 **Google Antigravity 純本機獨立監控面板 — 完整歷史 Token 費用、壓縮次數與即時多語思考鏈**
@@ -19,7 +21,13 @@
   <a href="README_EN.md">English</a> |
   <a href="docs/README_ZH_CN.md">简体中文</a> |
   <a href="docs/README_JA.md">日本語</a> |
-  <a href="docs/README_KO.md">한국어</a>
+  <a href="docs/README_KO.md">한국어</a> |
+  <a href="docs/README_ES.md">Español</a> |
+  <a href="docs/README_FR.md">Français</a> |
+  <a href="docs/README_DE.md">Deutsch</a> |
+  <a href="docs/README_VI.md">Tiếng Việt</a> |
+  <a href="docs/README_TH.md">ไทย</a> |
+  <a href="docs/README_PT_BR.md">Português (BR)</a>
 </p>
 
 </div>
@@ -36,8 +44,8 @@
     <th width="50%">完整歷史用量、快取節省與模型費用概覽</th>
   </tr>
   <tr>
-    <td><img src="docs/images/thinking-bilingual.png" alt="即時雙語思考鏈與壓縮節點" width="100%" /></td>
-    <td><img src="docs/images/usage-dashboard.png" alt="用量與費用儀表板" width="100%" /></td>
+    <td><img src="docs/images/thinking-zh-tw.png" alt="即時雙語思考鏈與壓縮節點" width="100%" /></td>
+    <td><img src="docs/images/usage-zh-tw.png" alt="用量與費用儀表板" width="100%" /></td>
   </tr>
 </table>
 
@@ -53,9 +61,9 @@
   * 支援 **今日 / 24 小時 / 近 7 天 / 近 30 天 / 全部**，以及 **`K/M`** / **`萬億`** 單位切換。
   * **多幣別 ＋ 自動匯率更新**：內建 `TWD / USD / CNY / JPY / KRW / HKD / EUR` 7 種幣別，支援每 24 小時自動更新公開匯率（可一鍵手動更新，也可關閉維持純離線固定匯率）。
   * 顯示總 Token 拆解（輸入／快取讀取／輸出）、參考 API 費用、快取省下金額、每日趨勢長條圖、各模型費用占比、**上下文壓縮（Compact）次數**與最燒額度對話排行。
-* **即時思考鏈 ＋ 11 語系翻譯（雙引擎）**
+* **即時思考鏈 ＋ 11 語系介面與翻譯（雙引擎）**
   * 透過 SSE 即時同步最新對話的思考過程（`thinking`），並在時間軸清楚標出每一次上下文壓縮（`Compact #N`）發生位置。
-  * 支援 **11 種翻譯目標語言**（`繁體中文 / 简体中文 / English / 日本語 / 한국어 / Español / Français / Deutsch / Tiếng Việt / ไทย / Português`）與 **雙語對照 / 僅譯文**切換。
+  * 介面與翻譯皆支援 **11 種語言**（`繁體中文 / 简体中文 / English / 日本語 / 한국어 / Español / Français / Deutsch / Tiếng Việt / ไทย / Português`），並可自由切換 **雙語對照 / 僅譯文**。
   * **雙翻譯引擎**：
     * **Google 翻譯（預設、免登入）**：採批次 POST 接口、自動遮罩保護程式碼與本機路徑不被翻壞、內建本機快取與限流保護。
     * **本機 Ollama（100% 離線）**：強制鎖定 `127.0.0.1` 回環位址，處理企業機密或敏感專案時資料完全不出電腦。

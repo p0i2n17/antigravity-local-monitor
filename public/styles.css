@@ -140,12 +140,16 @@ html, body {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-strong);
   display: grid;
   place-items: center;
-  color: var(--text-primary);
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+.brand-mark img {
+  display: block;
+  width: 30px;
+  height: 30px;
 }
 
 .brand-text {

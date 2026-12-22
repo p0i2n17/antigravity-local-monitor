@@ -18,7 +18,8 @@ if (-not $csc) {
 
 $src = Join-Path $proj "launcher\AntigravityMonitor.cs"
 $outExe = Join-Path $proj "AntigravityMonitor.exe"
-$ico = Join-Path $proj "antigravity.ico"
+$ico = Join-Path $proj "assets\icon.ico"
+if (-not (Test-Path $ico)) { $ico = Join-Path $proj "antigravity.ico" }
 
 $argsList = @(
     "/nologo",

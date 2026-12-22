@@ -24,8 +24,10 @@ const LANG_LABELS = {
 
 const state = {
   tab: 'thinking',
+  shotMode: false,
   settings: {
     theme: 'dark',
+    uiLang: 'zh-TW',
     currency: 'TWD',
     fxRate: 32.5,
     fxAutoUpdate: true,
@@ -63,6 +65,44 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 
+function dict() {
+  const all = window.AGY_I18N || {};
+  return all[state.settings.uiLang] || all['zh-TW'] || {};
+}
+
+function t(key, ...args) {
+  const d = dict();
+  const val = d[key] ?? (window.AGY_I18N?.['zh-TW']?.[key]);
+  if (typeof val === 'function') return val(...args);
+  return val ?? key;
+}
+
+function applyUiLanguage() {
+  document.documentElement.lang = state.settings.uiLang || 'zh-TW';
+  document.title = t('brandTitle');
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.dataset.i18n;
+    if (key) el.textContent = t(key);
+  });
+  if ($('sidebarSearch')) $('sidebarSearch').placeholder = t('searchConvs');
+  if ($('reqSearch')) $('reqSearch').placeholder = t('reqFilterPlaceholder');
+  if ($('toggleExpandAllBtn')) {
+    $('toggleExpandAllBtn').textContent = state.allCollapsed ? t('expandAll') : t('collapseAll');
+  }
+  if ($('sseStatus')) {
+    $('sseStatus').innerHTML = `<span class="live-dot"></span>${escapeHtml(t('sseLive'))}`;
+  }
+  const unitToggle = $('unitToggle');
+  if (unitToggle) {
+    const showZhUnit = state.settings.uiLang === 'zh-TW' || state.settings.uiLang === 'zh-CN' || state.settings.uiLang === 'ja';
+    unitToggle.style.display = showZhUnit ? 'inline-flex' : 'none';
+    const zhBtn = unitToggle.querySelector('button[data-unit="zh"]');
+    if (zhBtn) {
+      zhBtn.textContent = state.settings.uiLang === 'zh-CN' ? '万/亿' : state.settings.uiLang === 'ja' ? '万/億' : '萬/億';
+    }
+  }
+}
+
 function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -89,9 +129,10 @@ function renderMarkdownLite(text) {
 function formatTokens(n) {
   const v = Number(n) || 0;
   if (state.settings.tokenUnit === 'zh') {
-    if (v >= 1e8) return `${(v / 1e8).toFixed(2)} 億`;
-    if (v >= 1e4) return `${(v / 1e4).toFixed(v >= 1e6 ? 1 : 2)} 萬`;
-    return v.toLocaleString('zh-TW');
+    const isCn = state.settings.uiLang === 'zh-CN';
+    if (v >= 1e8) return `${(v / 1e8).toFixed(2)} ${isCn ? '亿' : '億'}`;
+    if (v >= 1e4) return `${(v / 1e4).toFixed(v >= 1e6 ? 1 : 2)} ${isCn ? '万' : '萬'}`;
+    return v.toLocaleString('en-US');
   }
   if (v >= 1e9) return `${(v / 1e9).toFixed(2)}B`;
   if (v >= 1e6) return `${(v / 1e6).toFixed(2)}M`;
@@ -101,7 +142,7 @@ function formatTokens(n) {
 
 function getEffectiveRate(code) {
   if (code === 'USD') return 1;
-  if (state.settings.fxAutoUpdate && state.fx?.rates?.[code]) {
+  if ((state.shotMode || state.settings.fxAutoUpdate) && state.fx?.rates?.[code]) {
     return Number(state.fx.rates[code]);
   }
   if (code === state.settings.currency && Number(state.settings.fxRate) > 0) {
@@ -121,7 +162,7 @@ function formatCost(usd) {
   }
   const val = usd * getEffectiveRate(code);
   if (meta.decimals === 0 || val >= 1000) {
-    return `${meta.symbol}${Math.round(val).toLocaleString('zh-TW')}`;
+    return `${meta.symbol}${Math.round(val).toLocaleString('en-US')}`;
   }
   if (val >= 10) return `${meta.symbol}${val.toFixed(1)}`;
   return `${meta.symbol}${val.toFixed(2)}`;
@@ -185,6 +226,7 @@ function applySettingsToUi() {
   $('themeIconMoon').style.display = s.theme === 'light' ? 'block' : 'none';
 
   $('currencySelect').value = s.currency || 'TWD';
+  if ($('uiLangSelect')) $('uiLangSelect').value = s.uiLang || 'zh-TW';
   document.querySelectorAll('#unitToggle button').forEach((b) => {
     b.classList.toggle('active', b.dataset.unit === s.tokenUnit);
   });
@@ -208,6 +250,7 @@ function applySettingsToUi() {
   $('fxRateInput').value = Number(getEffectiveRate(s.currency || 'TWD')).toFixed(s.currency === 'USD' ? 2 : 2);
   renderFxStatusNote();
   updateTranslateBadge();
+  applyUiLanguage();
 }
 
 function switchTab(tab) {
@@ -228,16 +271,16 @@ function switchTab(tab) {
 
 function updateTopbarTitle() {
   const titles = {
-    thinking: state.activeDetail ? state.activeDetail.title : '即時思考鏈',
-    usage: '用量與費用概覽',
-    requests: '請求紀錄明細',
-    settings: '單價與本機設定',
+    thinking: state.activeDetail ? state.activeDetail.title : t('navThinking'),
+    usage: t('titleUsage'),
+    requests: t('titleRequests'),
+    settings: t('titleSettings'),
   };
-  $('topbarTitle').textContent = titles[state.tab] || 'Antigravity 監控';
+  $('topbarTitle').textContent = titles[state.tab] || t('brandTitle');
   if (state.tab === 'thinking' && state.activeDetail) {
-    $('topbarMeta').textContent = `${state.activeDetail.lastModelDisplay} · ${state.activeDetail.requestCount} 次請求`;
+    $('topbarMeta').textContent = t('convMeta', state.activeDetail.lastModelDisplay, state.activeDetail.requestCount);
   } else if (state.tab === 'usage' && state.overview) {
-    $('topbarMeta').textContent = `共掃描 ${state.overview.totalConversationsFound} 筆本機對話`;
+    $('topbarMeta').textContent = t('scannedConvs', state.overview.totalConversationsFound);
   } else {
     $('topbarMeta').textContent = '';
   }
@@ -262,7 +305,7 @@ function renderSidebar() {
     .map((c) => {
       const activeClass = c.id === state.activeConvId ? 'active' : '';
       const dotClass = c.isLive ? 'live-dot' : 'live-dot idle';
-      const compactHtml = c.compactionCount > 0 ? `<span class="compact-tag">壓縮 ${c.compactionCount}</span>` : '';
+      const compactHtml = c.compactionCount > 0 ? `<span class="compact-tag">${escapeHtml(t('compactBadge', c.compactionCount))}</span>` : '';
       return `
         <button class="conv-item ${activeClass}" data-conv-id="${escapeHtml(c.id)}">
           <div class="conv-item-top">
@@ -317,7 +360,7 @@ function renderThinkingView(scrollToBottom = false) {
   $('convCacheHit').textContent = formatPercent(detail.cacheHitRate);
   const cpEl = $('convCompactions');
   const cpCount = Number(detail.compactionCount) || 0;
-  cpEl.textContent = `${cpCount} 次`;
+  cpEl.textContent = t('timesUnit', cpCount);
   cpEl.className = cpCount > 0 ? 'mono text-warn' : 'mono';
   $('convCostVal').textContent = formatCost(detail.totalCostUsd);
 
@@ -326,12 +369,12 @@ function renderThinkingView(scrollToBottom = false) {
   const nearBottom = stream.scrollHeight - stream.scrollTop - stream.clientHeight < 90;
 
   if (!detail.events.length) {
-    stream.innerHTML = '<div class="empty-state">這筆對話目前沒有可顯示的思考步驟。</div>';
+    stream.innerHTML = '<div class="empty-state">No thinking steps yet.</div>';
     return;
   }
 
   const canTranslate = isTranslationReady();
-  const engineLabel = state.settings.translateEngine === 'ollama' ? '本機 Ollama 翻譯' : 'Google 翻譯';
+  const engineLabel = state.settings.translateEngine === 'ollama' ? t('engineOllama') : t('engineGoogle');
   const targetLangCode = state.settings.translateTargetLang || 'zh-TW';
   const targetLangLabel = LANG_LABELS[targetLangCode] || targetLangCode;
 
@@ -340,17 +383,12 @@ function renderThinkingView(scrollToBottom = false) {
       if (ev.kind === 'compaction') {
         return `
           <div class="compaction-divider mono">
-            <span>上下文已壓縮 (Compact #${ev.compactionIndex}) · Step #${ev.stepIndex} · ${formatTimeShort(ev.timestampMs)}</span>
+            <span>${escapeHtml(t('compactDivider', ev.compactionIndex, ev.stepIndex, formatTimeShort(ev.timestampMs)))}</span>
           </div>
         `;
       }
       if (ev.kind === 'user') {
-        return `
-          <div class="turn-user">
-            ${escapeHtml(ev.text)}
-            <span class="turn-user-time mono">${formatTimeShort(ev.timestampMs)}</span>
-          </div>
-        `;
+        return `<div class="turn-user">${escapeHtml(ev.text)}<span class="turn-user-time mono">${formatTimeShort(ev.timestampMs)}</span></div>`;
       }
 
       const key = `${detail.id}:${ev.stepIndex}`;
@@ -361,13 +399,13 @@ function renderThinkingView(scrollToBottom = false) {
 
       const tokenText =
         ev.inputTokens || ev.cacheReadTokens || ev.outputTokens
-          ? `入 ${formatTokens(ev.inputTokens)} · 快取 ${formatTokens(ev.cacheReadTokens)} · 出 ${formatTokens(ev.outputTokens)} · ${formatCost(ev.costUsd)}`
+          ? t('stepTokens', formatTokens(ev.inputTokens), formatTokens(ev.cacheReadTokens), formatTokens(ev.outputTokens), formatCost(ev.costUsd))
           : '';
 
       const toolsHtml =
         state.settings.showToolCalls && ev.tools.length
           ? `<div class="thought-tools-row">${ev.tools
-              .map((t) => `<span class="tool-pill mono">${escapeHtml(t)}</span>`)
+              .map((tName) => `<span class="tool-pill mono">${escapeHtml(tName)}</span>`)
               .join('')}</div>`
           : '';
 
@@ -382,11 +420,11 @@ function renderThinkingView(scrollToBottom = false) {
           bodyInner = `
             <div class="thought-content-grid bilingual">
               <div class="thought-pane translated">
-                <div class="thought-pane-title">${escapeHtml(targetLangLabel)}（${escapeHtml(engineLabel)}）</div>
+                <div class="thought-pane-title">${escapeHtml(targetLangLabel)} (${escapeHtml(engineLabel)})</div>
                 ${renderMarkdownLite(translated)}
               </div>
               <div class="thought-pane">
-                <div class="thought-pane-title">思考鏈原文</div>
+                <div class="thought-pane-title">${escapeHtml(t('originalThought'))}</div>
                 ${renderMarkdownLite(ev.thinking)}
               </div>
             </div>
@@ -395,7 +433,7 @@ function renderThinkingView(scrollToBottom = false) {
           bodyInner = `
             <div class="thought-content-grid">
               <div class="thought-pane translated">
-                <div class="thought-pane-title">${escapeHtml(targetLangLabel)}（${escapeHtml(engineLabel)}）</div>
+                <div class="thought-pane-title">${escapeHtml(targetLangLabel)} (${escapeHtml(engineLabel)})</div>
                 ${renderMarkdownLite(translated)}
               </div>
             </div>
@@ -410,15 +448,15 @@ function renderThinkingView(scrollToBottom = false) {
           `;
         }
       } else if (!replyHtml && !toolsHtml) {
-        bodyInner = '<div class="empty-hint">此步驟無思考文字</div>';
+        bodyInner = '<div class="empty-hint">—</div>';
       }
 
       const translateBtn = hasThinking
-        ? `<button class="mini-action-btn" data-action="translate" data-step="${ev.stepIndex}" ${isTranslating ? 'disabled' : ''} title="${canTranslate ? `使用 ${engineLabel} 翻成 ${targetLangLabel}` : '請先到「單價與設定」選擇翻譯引擎'}">${isTranslating ? '翻譯中…' : translated ? '重新翻譯' : '翻譯'}</button>`
+        ? `<button class="mini-action-btn" data-action="translate" data-step="${ev.stepIndex}" ${isTranslating ? 'disabled' : ''}>${isTranslating ? escapeHtml(t('translatingBtn')) : translated ? escapeHtml(t('retranslateBtn')) : escapeHtml(t('translateBtn'))}</button>`
         : '';
 
       const copyBtn = hasThinking
-        ? `<button class="mini-action-btn" data-action="copy" data-step="${ev.stepIndex}">複製</button>`
+        ? `<button class="mini-action-btn" data-action="copy" data-step="${ev.stepIndex}">${escapeHtml(t('copyBtn'))}</button>`
         : '';
 
       return `
@@ -426,7 +464,7 @@ function renderThinkingView(scrollToBottom = false) {
           <div class="thought-header">
             <div class="thought-header-left">
               <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-              <span class="thought-label">${hasThinking ? '思考過程' : '執行步驟'}</span>
+              <span class="thought-label">${escapeHtml(hasThinking ? t('thinkingLabel') : t('execStepLabel'))}</span>
               <span class="step-badge mono">#${ev.stepIndex}</span>
               <span class="model-pill">${escapeHtml(ev.modelDisplay)}</span>
             </div>
@@ -476,7 +514,9 @@ function renderThinkingView(scrollToBottom = false) {
     });
   });
 
-  if (scrollToBottom || nearBottom) {
+  if (state.shotMode) {
+    stream.scrollTop = 0;
+  } else if (scrollToBottom || nearBottom) {
     stream.scrollTop = stream.scrollHeight;
   } else {
     stream.scrollTop = prevScrollTop;
@@ -495,7 +535,7 @@ function updateTranslateBadge() {
   const engine = state.settings.translateEngine || 'google';
 
   if (engine === 'google') {
-    badge.textContent = 'Google 翻譯 · 就緒';
+    badge.textContent = t('badgeGoogleReady');
     badge.classList.add('ready');
     if (secLine) {
       secLine.innerHTML = '<span class="check-ok">✓</span> 翻譯引擎：<strong>Google 翻譯</strong>（免費接口，程式碼與路徑會先遮罩保護；處理客戶機密時可隨時取消勾選「自動翻譯」或改用本機 Ollama）';
@@ -613,7 +653,7 @@ function renderUsageDashboard() {
   const s = ov.summary;
 
   $('kpiTotalTokens').textContent = formatTokens(s.totalTokens);
-  $('kpiTokenBreakdown').textContent = `輸入 ${formatTokens(s.inputTokens)} · 快取 ${formatTokens(s.cacheReadTokens)} · 輸出 ${formatTokens(s.outputTokens)}`;
+  $('kpiTokenBreakdown').textContent = t('kpiTokenSplit', formatTokens(s.inputTokens), formatTokens(s.cacheReadTokens), formatTokens(s.outputTokens));
   const totalT = Math.max(1, s.totalTokens);
   const splitBar = $('kpiTokenSplitBar');
   splitBar.children[0].style.width = `${(s.inputTokens / totalT) * 100}%`;
@@ -623,12 +663,12 @@ function renderUsageDashboard() {
   $('kpiCost').textContent = formatCost(s.costUsd);
   $('kpiSavings').textContent =
     s.unpricedRequests > 0
-      ? `快取已省 ${formatCost(s.cacheSavingsUsd)} · 另有 ${formatTokens(s.unpricedTokens)} 無模型紀錄未計價`
-      : `快取已省 ${formatCost(s.cacheSavingsUsd)}`;
+      ? t('kpiSavingsUnpriced', formatCost(s.cacheSavingsUsd), formatTokens(s.unpricedTokens))
+      : t('kpiSavings', formatCost(s.cacheSavingsUsd));
   $('kpiCacheHit').textContent = formatPercent(s.cacheHitRate);
-  $('kpiCacheTokens').textContent = `快取讀取 ${formatTokens(s.cacheReadTokens)} tokens`;
-  $('kpiRequests').textContent = s.requests.toLocaleString('zh-TW');
-  $('kpiConvsAvg').textContent = `${s.activeConversations} 筆對話 · 壓縮 ${s.compactions || 0} 次 · 均 ${formatTokens(s.avgTokensPerRequest)}`;
+  $('kpiCacheTokens').textContent = t('kpiCacheTokens', formatTokens(s.cacheReadTokens));
+  $('kpiRequests').textContent = s.requests.toLocaleString('en-US');
+  $('kpiConvsAvg').textContent = t('kpiConvsAvg', s.activeConversations, s.compactions || 0, formatTokens(s.avgTokensPerRequest));
 
   renderDailyChart(ov.days);
   renderModelBreakdown(ov.models, s.costUsd, s.totalTokens);
@@ -717,8 +757,8 @@ function renderModelBreakdown(models, totalCostUsd, totalTokens) {
             <div class="model-bar-fill" style="width:${Math.min(100, share).toFixed(1)}%"></div>
           </div>
           <div class="model-row-sub mono">
-            <span>${m.requests} 次 · 總 ${formatTokens(m.totalTokens)}</span>
-            <span>快取率 ${formatPercent(m.cacheHitRate)}</span>
+            <span>${escapeHtml(t('modelRowSub', m.requests, formatTokens(m.totalTokens)))}</span>
+            <span>${escapeHtml(t('modelCacheRate', formatPercent(m.cacheHitRate)))}</span>
           </div>
         </div>
       `;
@@ -894,7 +934,7 @@ async function refreshOverview({ followLatest = false } = {}) {
 function connectStream() {
   const es = new EventSource('/api/stream');
   es.onopen = () => {
-    $('sseStatus').innerHTML = '<span class="live-dot"></span>即時監聽中';
+    $('sseStatus').innerHTML = `<span class="live-dot"></span>${escapeHtml(t('sseLive'))}`;
   };
   es.onmessage = (event) => {
     try {
@@ -908,7 +948,7 @@ function connectStream() {
     }
   };
   es.onerror = () => {
-    $('sseStatus').innerHTML = '<span class="live-dot idle"></span>重新連線中…';
+    $('sseStatus').innerHTML = `<span class="live-dot idle"></span>${escapeHtml(t('sseReconnecting'))}`;
   };
 }
 
@@ -1044,9 +1084,17 @@ function bindEvents() {
     }
   });
 
+  $('uiLangSelect')?.addEventListener('change', async (e) => {
+    await updateSettings({ uiLang: e.target.value }, true);
+    renderSidebar();
+    renderUsageDashboard();
+    if (state.activeDetail) renderThinkingView(false);
+    updateTopbarTitle();
+  });
+
   $('toggleExpandAllBtn').addEventListener('click', () => {
     state.allCollapsed = !state.allCollapsed;
-    $('toggleExpandAllBtn').textContent = state.allCollapsed ? '全部展開' : '全部收合';
+    $('toggleExpandAllBtn').textContent = state.allCollapsed ? t('expandAll') : t('collapseAll');
     renderThinkingView(false);
   });
 
@@ -1122,14 +1170,36 @@ async function init() {
   } catch {
     // use defaults
   }
+
+  // Optional read-only URL query overrides (?lang=ja&tab=usage&currency=JPY&target=ja&shot=1)
+  const params = new URLSearchParams(window.location.search);
+  const qLang = params.get('lang');
+  const qTarget = params.get('target');
+  const qCurrency = params.get('currency');
+  const qTab = params.get('tab');
+  if (params.get('shot') === '1') state.shotMode = true;
+  if (qLang && window.AGY_I18N?.[qLang]) {
+    state.settings.uiLang = qLang;
+    if (!qTarget) state.settings.translateTargetLang = qLang === 'en' ? 'zh-TW' : qLang;
+  }
+  if (qTarget && LANG_LABELS[qTarget]) state.settings.translateTargetLang = qTarget;
+  if (qCurrency && CURRENCY_META[qCurrency]) {
+    state.settings.currency = qCurrency;
+    state.settings.fxRate = state.fx.rates[qCurrency] || 1;
+  }
+  if (qTab && ['thinking', 'usage', 'requests', 'settings'].includes(qTab)) {
+    state.tab = qTab;
+  }
+
   applySettingsToUi();
+  if (state.tab !== 'thinking') switchTab(state.tab);
   await Promise.all([
     loadFxRates(false),
-    refreshOverview({ followLatest: true }),
+    refreshOverview({ followLatest: !state.shotMode }),
     refreshOllamaStatus(),
     loadPricingTable(),
   ]);
-  connectStream();
+  if (!state.shotMode) connectStream();
 }
 
 init();
