@@ -64,9 +64,7 @@
 * **Live Chain-of-Thought + 11-Language UI & Translation**
   * Streams new steps via Server-Sent Events (SSE) with inline amber `Compact #N` dividers and per-step token/cost badges.
   * Both the **interface and thought translation** support **11 languages** (`zh-TW`, `zh-CN`, `en`, `ja`, `ko`, `es`, `fr`, `de`, `vi`, `th`, `pt-BR`) in **Bilingual** or **Translated-only** view.
-  * **Two Translation Engines**:
-    * **Google Translate (default, no API key)**: Batched POST transport, masks code blocks / inline code / URLs / Windows paths before translating, with local disk caching and rate-limit pacing.
-    * **Local Ollama (100% offline)**: Strictly locked to `127.0.0.1` loopback — recommended for confidential client work or proprietary codebases.
+  * **Opt-In Privacy Gate on First Launch (Zero Unconsented Outbound Text)**: Starts strictly offline (`off`) and prompts you first to choose between **No Translation (100% offline original)**, **Local Ollama (`127.0.0.1`, 100% offline)**, or **Google Translate (no API key, code/URL/path masked)** — changeable anytime by clicking the top status badge.
 * **True Standalone Windows App**
   * Includes a lightweight C# launcher (`launcher/AntigravityMonitor.cs`) compiled with Windows' built-in `.NET Framework` into `AntigravityMonitor.exe` — isolated app window (no browser tabs/address bar) + Windows system tray icon.
 

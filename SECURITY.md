@@ -21,11 +21,11 @@
 
 ## Outbound Network Connections (Full Disclosure)
 
-All outbound network features are optional and clearly controllable in the UI:
+All outbound network features are strictly opt-in or clearly controllable in the UI:
 
 | Feature | Destination | Data Sent | How to Disable (100% Offline) |
 | :--- | :--- | :--- | :--- |
-| **Google Translate** (default) | `translate-pa.googleapis.com` / `translate.googleapis.com` | Thinking text only (code blocks, inline code, URLs, and Windows paths are masked with placeholders before sending) | Uncheck **自動翻譯** in the top bar, or switch engine to **本機 Ollama (`127.0.0.1`)** |
+| **Translation (First-Run Opt-In)** | Disabled (`off`) by default on first launch; only sends to `translate-pa.googleapis.com` / `translate.googleapis.com` **after you explicitly choose Google Translate** | Thinking prose only when Google Translate is opted in (code blocks, inline code, URLs, and Windows paths are masked with placeholders before sending) | Choose **不啟用翻譯（純離線原文）** or **本機 Ollama (`127.0.0.1`)** in the startup dialog (or click the top translation status pill anytime). Backend enforces HTTP `403` against unconsented Google translation requests. |
 | **Auto FX Rate** (optional, once per 24h) | `open.er-api.com/v6/latest/USD` | None (plain GET for public USD exchange rates) | Turn off **自動更新公開匯率** in Settings to use manual offline rates |
 
 > **Recommendation for Confidential / Enterprise Workspaces:** When working on proprietary source code, client records, or trading strategies, disable **自動翻譯** or switch the translation engine to **Local Ollama (`127.0.0.1`)** so zero conversation text ever leaves your machine.

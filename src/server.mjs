@@ -43,18 +43,27 @@ const DEFAULT_SETTINGS = {
   tokenUnit: 'compact', // 'compact' (K/M) | 'zh' (萬/億)
   range: '7d',
   autoFollow: true,
-  translateEngine: 'google', // 'google' | 'ollama'
+  translateEngine: 'off', // 'off' | 'ollama' | 'google'
   translateTargetLang: 'zh-TW',
+  translateConsentGiven: false,
   ollamaUrl: 'http://127.0.0.1:11434',
   ollamaModel: '',
   bilingualMode: true,
-  autoTranslate: true,
+  autoTranslate: false,
   showToolCalls: true,
   showReplyPreview: false,
 };
 
 function loadSettings() {
-  if (DEMO_MODE) return { ...DEFAULT_SETTINGS, fxAutoUpdate: false };
+  if (DEMO_MODE) {
+    return {
+      ...DEFAULT_SETTINGS,
+      fxAutoUpdate: false,
+      translateEngine: 'google',
+      autoTranslate: true,
+      translateConsentGiven: true,
+    };
+  }
   try {
     if (fs.existsSync(SETTINGS_PATH)) {
       const parsed = JSON.parse(fs.readFileSync(SETTINGS_PATH, 'utf8'));
@@ -83,8 +92,11 @@ function saveSettings(patch) {
   if (patch.tokenUnit === 'compact' || patch.tokenUnit === 'zh') next.tokenUnit = patch.tokenUnit;
   if (['today', '24h', '7d', '30d', 'all'].includes(patch.range)) next.range = patch.range;
   if (typeof patch.autoFollow === 'boolean') next.autoFollow = patch.autoFollow;
-  if (patch.translateEngine === 'google' || patch.translateEngine === 'ollama') {
+  if (patch.translateEngine === 'off' || patch.translateEngine === 'google' || patch.translateEngine === 'ollama') {
     next.translateEngine = patch.translateEngine;
+  }
+  if (typeof patch.translateConsentGiven === 'boolean') {
+    next.translateConsentGiven = patch.translateConsentGiven;
   }
   if (typeof patch.translateTargetLang === 'string') {
     next.translateTargetLang = resolveTranslateLang(patch.translateTargetLang).code;
@@ -204,7 +216,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true,
         app: 'antigravity-local-monitor',
-        version: '1.2.2',
+        version: '1.2.3',
         demo: DEMO_MODE,
         pid: process.pid,
         brainDir: getBrainDir(),
@@ -213,6 +225,7 @@ const server = http.createServer(async (req, res) => {
           cdpUsed: false,
           modifiesAntigravity: false,
           translateEngine: settings.translateEngine,
+          translateConsentGiven: Boolean(settings.translateConsentGiven),
           fxAutoUpdate: settings.fxAutoUpdate,
         },
       });
@@ -311,7 +324,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/translate' && req.method === 'POST') {
       const body = await readJsonBody(req, 512 * 1024);
       const settings = loadSettings();
-      const engine = body.engine || settings.translateEngine || 'google';
+      const engine = body.engine || settings.translateEngine || 'off';
       const targetLang = body.targetLang || settings.translateTargetLang || 'zh-TW';
       if (DEMO_MODE) {
         const demoHit = getDemoTranslation(body.text, targetLang);
@@ -324,7 +337,13 @@ const server = http.createServer(async (req, res) => {
           });
         }
       }
+      if (engine === 'off') {
+        return sendJson(res, 400, { error: '目前為純離線不翻譯模式，請先選擇翻譯引擎。' });
+      }
       if (engine === 'google') {
+        if (!DEMO_MODE && !settings.translateConsentGiven) {
+          return sendJson(res, 403, { error: '請先在初始畫面確認翻譯方式，系統不會未經同意傳送內容至 Google 翻譯。' });
+        }
         const result = await translateWithGoogle({
           text: body.text,
           targetLang,

@@ -34,12 +34,13 @@ const state = {
     tokenUnit: 'compact',
     range: '7d',
     autoFollow: true,
-    translateEngine: 'google',
+    translateEngine: 'off',
     translateTargetLang: 'zh-TW',
+    translateConsentGiven: false,
     ollamaUrl: 'http://127.0.0.1:11434',
     ollamaModel: '',
     bilingualMode: true,
-    autoTranslate: true,
+    autoTranslate: false,
     showToolCalls: true,
     showReplyPreview: false,
   },
@@ -239,7 +240,7 @@ function applySettingsToUi() {
   $('quickAutoTranslateToggle').checked = Boolean(s.autoTranslate);
   $('quickBilingualToggle').checked = Boolean(s.bilingualMode);
   $('quickTargetLangSelect').value = s.translateTargetLang || 'zh-TW';
-  $('translateEngineSelect').value = s.translateEngine || 'google';
+  $('translateEngineSelect').value = s.translateEngine || 'off';
   $('translateTargetLangSelect').value = s.translateTargetLang || 'zh-TW';
   $('ollamaConfigGroup').style.display = s.translateEngine === 'ollama' ? 'block' : 'none';
   $('ollamaUrlInput').value = s.ollamaUrl || 'http://127.0.0.1:11434';
@@ -524,6 +525,8 @@ function renderThinkingView(scrollToBottom = false) {
 }
 
 function isTranslationReady() {
+  if (!state.settings.translateConsentGiven) return false;
+  if (state.settings.translateEngine === 'off') return false;
   if (state.settings.translateEngine === 'google') return true;
   return state.ollama.available && Boolean(state.settings.ollamaModel);
 }
@@ -532,16 +535,29 @@ function updateTranslateBadge() {
   const badge = $('ollamaBadge');
   const secLine = $('securityTranslateLine');
   const hint = $('ollamaHintBox');
-  const engine = state.settings.translateEngine || 'google';
+  const engine = state.settings.translateEngine || 'off';
+  if (badge) badge.title = t('setupBadgeTip');
+
+  if (engine === 'off') {
+    badge.textContent = t('badgeOff');
+    badge.classList.add('ready');
+    if (secLine) {
+      secLine.innerHTML = '<span class="check-ok">✓</span> 翻譯引擎：<strong>不啟用（純離線原文模式）</strong>，100% 不傳送任何思考內容';
+    }
+    if (hint) {
+      hint.innerHTML = '目前為 <strong>純離線不翻譯模式</strong>，不會送出任何思考鏈文字至 Google 或本機 Ollama。如需翻譯，隨時可在此或頂部狀態標籤切換。';
+    }
+    return;
+  }
 
   if (engine === 'google') {
     badge.textContent = t('badgeGoogleReady');
     badge.classList.add('ready');
     if (secLine) {
-      secLine.innerHTML = '<span class="check-ok">✓</span> 翻譯引擎：<strong>Google 翻譯</strong>（免費接口，程式碼與路徑會先遮罩保護；處理客戶機密時可隨時取消勾選「自動翻譯」或改用本機 Ollama）';
+      secLine.innerHTML = '<span class="check-ok">✓</span> 翻譯引擎：<strong>Google 翻譯</strong>（已由使用者手動啟用；程式碼與路徑會先遮罩保護，可隨時切回不翻譯或本機 Ollama）';
     }
     if (hint) {
-      hint.innerHTML = '目前使用 <strong>Google 翻譯（繁體中文）</strong>，免登入即可即時翻譯思考鏈，並有本機快取不重複請求。若需處理客戶機密或交易策略，隨時可在思考鏈頂部取消勾選「自動翻譯」，或切換回「本機 Ollama」。';
+      hint.innerHTML = '目前使用 <strong>Google 翻譯</strong>，免登入即可即時翻譯思考鏈，並有本機快取不重複請求。若需處理客戶機密或交易策略，隨時可在頂部切換為「不翻譯」或「本機 Ollama」。';
     }
     return;
   }
@@ -561,8 +577,82 @@ function updateTranslateBadge() {
   }
 }
 
+function detectBrowserUiLang() {
+  const nav = (navigator.language || '').toLowerCase();
+  if (nav.startsWith('zh-tw') || nav.startsWith('zh-hk') || nav.startsWith('zh-hant')) return 'zh-TW';
+  if (nav.startsWith('zh')) return 'zh-CN';
+  if (nav.startsWith('ja')) return 'ja';
+  if (nav.startsWith('ko')) return 'ko';
+  if (nav.startsWith('es')) return 'es';
+  if (nav.startsWith('fr')) return 'fr';
+  if (nav.startsWith('de')) return 'de';
+  if (nav.startsWith('vi')) return 'vi';
+  if (nav.startsWith('th')) return 'th';
+  if (nav.startsWith('pt')) return 'pt-BR';
+  if (nav.startsWith('en')) return 'en';
+  return 'zh-TW';
+}
+
+function syncSetupModalControls() {
+  const checked = document.querySelector('input[name="setupEngine"]:checked');
+  const choice = checked ? checked.value : 'off';
+  document.querySelectorAll('#setupOptionsGroup .setup-option-card').forEach((card) => {
+    card.classList.toggle('selected', card.dataset.choice === choice);
+  });
+  const extra = $('setupExtraOptions');
+  const ollamaRow = $('setupOllamaModelRow');
+  if (extra) extra.hidden = choice === 'off';
+  if (ollamaRow) ollamaRow.hidden = !(choice === 'ollama' && state.ollama.available && state.ollama.models.length > 0);
+}
+
+function populateSetupOllamaUi() {
+  const statusEl = $('setupOllamaStatus');
+  const sel = $('setupOllamaModelSelect');
+  if (!statusEl || !sel) return;
+  if (state.ollama.available && state.ollama.models.length > 0) {
+    statusEl.textContent = t('setupOllamaDetected', state.ollama.models.length);
+    statusEl.className = 'setup-inline-status mono ok';
+    sel.innerHTML = state.ollama.models
+      .map((m) => `<option value="${escapeHtml(m.name)}" ${m.name === state.settings.ollamaModel ? 'selected' : ''}>${escapeHtml(m.name)}</option>`)
+      .join('');
+  } else {
+    statusEl.textContent = t('setupOllamaNotRunning');
+    statusEl.className = 'setup-inline-status';
+    sel.innerHTML = '';
+  }
+  syncSetupModalControls();
+}
+
+function openTranslateSetupModal() {
+  const modal = $('translateSetupModal');
+  if (!modal) return;
+  const uiSel = $('setupUiLangSelect');
+  if (uiSel) uiSel.value = state.settings.uiLang || 'zh-TW';
+  const targetSel = $('setupTargetLangSelect');
+  if (targetSel) targetSel.value = state.settings.translateTargetLang || state.settings.uiLang || 'zh-TW';
+
+  // Never pre-select Google automatically before consent; default safely to local Ollama (if ready) or Off
+  let initialChoice = state.settings.translateConsentGiven
+    ? (state.settings.translateEngine || 'off')
+    : (state.ollama.available && state.ollama.models.length > 0 ? 'ollama' : 'off');
+  const radio = document.querySelector(`input[name="setupEngine"][value="${initialChoice}"]`);
+  if (radio) radio.checked = true;
+
+  const autoChk = $('setupAutoTranslateCheck');
+  if (autoChk) {
+    autoChk.checked = state.settings.translateConsentGiven ? Boolean(state.settings.autoTranslate) : true;
+  }
+
+  populateSetupOllamaUi();
+  modal.hidden = false;
+}
+
 async function translateStep(convId, stepIndex, text, { manual = false } = {}) {
-  const engine = state.settings.translateEngine || 'google';
+  const engine = state.settings.translateEngine || 'off';
+  if (!state.settings.translateConsentGiven || engine === 'off') {
+    if (manual) openTranslateSetupModal();
+    return false;
+  }
   if (engine === 'ollama' && (!state.ollama.available || !state.settings.ollamaModel)) {
     if (manual) {
       showToast('請先到「單價與設定」啟動並選擇本機 Ollama 模型');
@@ -1057,6 +1147,11 @@ function bindEvents() {
   });
 
   $('quickAutoTranslateToggle').addEventListener('change', async (e) => {
+    if (e.target.checked && (!state.settings.translateConsentGiven || state.settings.translateEngine === 'off')) {
+      e.target.checked = false;
+      openTranslateSetupModal();
+      return;
+    }
     await updateSettings({ autoTranslate: e.target.checked }, true);
     if (e.target.checked && state.activeDetail && isTranslationReady()) {
       autoTranslateRecentSteps(state.activeDetail);
@@ -1069,12 +1164,71 @@ function bindEvents() {
   });
 
   $('translateAllBtn').addEventListener('click', () => {
+    if (!state.settings.translateConsentGiven || state.settings.translateEngine === 'off') {
+      openTranslateSetupModal();
+      return;
+    }
     translateAllCurrentSteps();
+  });
+
+  $('ollamaBadge')?.addEventListener('click', () => {
+    openTranslateSetupModal();
+  });
+
+  document.querySelectorAll('input[name="setupEngine"]').forEach((r) => {
+    r.addEventListener('change', syncSetupModalControls);
+  });
+
+  $('setupUiLangSelect')?.addEventListener('change', (e) => {
+    const lang = e.target.value;
+    state.settings.uiLang = lang;
+    applyUiLanguage();
+    populateSetupOllamaUi();
+    const targetSel = $('setupTargetLangSelect');
+    if (targetSel) targetSel.value = lang === 'en' ? 'zh-TW' : lang;
+  });
+
+  $('setupConfirmBtn')?.addEventListener('click', async () => {
+    const checked = document.querySelector('input[name="setupEngine"]:checked');
+    const engine = checked ? checked.value : 'off';
+    const uiLang = $('setupUiLangSelect')?.value || state.settings.uiLang || 'zh-TW';
+    const targetLang = $('setupTargetLangSelect')?.value || state.settings.translateTargetLang || 'zh-TW';
+    const autoTranslate = engine === 'off' ? false : Boolean($('setupAutoTranslateCheck')?.checked);
+    const ollamaModel = engine === 'ollama' && $('setupOllamaModelSelect')?.value
+      ? $('setupOllamaModelSelect').value
+      : state.settings.ollamaModel;
+
+    state.translations.clear();
+    state.failedCooldown.clear();
+    await updateSettings({
+      uiLang,
+      translateEngine: engine,
+      translateTargetLang: targetLang,
+      autoTranslate,
+      ollamaModel,
+      translateConsentGiven: true,
+    }, true);
+    const modal = $('translateSetupModal');
+    if (modal) modal.hidden = true;
+    renderSidebar();
+    renderUsageDashboard();
+    updateTopbarTitle();
+    if (state.activeDetail) {
+      renderThinkingView(false);
+      if (state.settings.autoTranslate && isTranslationReady()) {
+        autoTranslateRecentSteps(state.activeDetail);
+      }
+    }
   });
 
   $('translateEngineSelect').addEventListener('change', async (e) => {
     state.translations.clear();
-    await updateSettings({ translateEngine: e.target.value });
+    const engine = e.target.value;
+    await updateSettings({
+      translateEngine: engine,
+      translateConsentGiven: true,
+      autoTranslate: engine === 'off' ? false : state.settings.autoTranslate,
+    });
     await refreshOllamaStatus();
     if (state.activeDetail) {
       renderThinkingView(false);
@@ -1190,13 +1344,21 @@ async function init() {
   if (qTab && ['thinking', 'usage', 'requests', 'settings'].includes(qTab)) {
     state.tab = qTab;
   }
+  const forceSetup = params.get('setup') === '1';
+  if (!state.settings.translateConsentGiven && !qLang && !state.shotMode) {
+    state.settings.uiLang = detectBrowserUiLang();
+    state.settings.translateTargetLang = state.settings.uiLang === 'en' ? 'zh-TW' : state.settings.uiLang;
+  }
 
   applySettingsToUi();
   if (state.tab !== 'thinking') switchTab(state.tab);
+  await refreshOllamaStatus();
+  if ((!state.shotMode && !state.settings.translateConsentGiven) || forceSetup) {
+    openTranslateSetupModal();
+  }
   await Promise.all([
     loadFxRates(false),
     refreshOverview({ followLatest: !state.shotMode }),
-    refreshOllamaStatus(),
     loadPricingTable(),
   ]);
   if (!state.shotMode) connectStream();
