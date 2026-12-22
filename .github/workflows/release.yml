@@ -26,7 +26,7 @@ jobs:
       - name: Compile AntigravityMonitor.exe
         shell: pwsh
         run: |
-          .\build.ps1
+          .\build.ps1 -RequireRoslyn
           if (-not (Test-Path .\AntigravityMonitor.exe)) { throw "Build output missing" }
 
       - name: Package portable ZIP & SHA256SUMS.txt

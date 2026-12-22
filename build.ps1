@@ -1,35 +1,58 @@
 ﻿<#
 .SYNOPSIS
-  Compiles launcher\AntigravityMonitor.cs into AntigravityMonitor.exe (preferring modern Roslyn csc.exe
-  with deterministic reproducible builds, falling back to Windows' built-in .NET Framework csc.exe)
-  and optionally creates a Desktop shortcut.
+  Compiles launcher\AntigravityMonitor.cs into AntigravityMonitor.exe (preferring modern Roslyn via
+  Visual Studio vswhere or .NET SDK for deterministic PE output, falling back to Windows' built-in
+  .NET Framework csc.exe) and optionally creates a Desktop shortcut.
 #>
 param(
-    [switch]$CreateDesktopShortcut
+    [switch]$CreateDesktopShortcut,
+    [switch]$RequireRoslyn
 )
 
 $ErrorActionPreference = 'Stop'
 $proj = $PSScriptRoot
 $fwRef = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319"
 
-# Prefer modern Roslyn csc.exe (Visual Studio 2022 / BuildTools) for deterministic PE output
-$roslynCandidates = @(
-    "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\MSBuild\Current\Bin\Roslyn\csc.exe",
-    "C:\Program Files\Microsoft Visual Studio\2022\Professional\MSBuild\Current\Bin\Roslyn\csc.exe",
-    "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\Roslyn\csc.exe",
-    "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\Roslyn\csc.exe"
-)
-$csc = $roslynCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-$useRoslyn = $false
-if ($csc) {
-    $useRoslyn = $true
-} else {
-    $csc = Get-ChildItem "C:\Windows\Microsoft.NET\Framework64" -Recurse -Filter "csc.exe" -ErrorAction SilentlyContinue |
-        Select-Object -Last 1 -ExpandProperty FullName
+$cscExe = $null
+$cscDll = $null
+
+# 1. Discover Roslyn csc.exe via Visual Studio Installer (vswhere)
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+if (Test-Path $vswhere) {
+    $found = & $vswhere -latest -products * -find "MSBuild\**\Bin\Roslyn\csc.exe" 2>$null | Select-Object -First 1
+    if ($found -and (Test-Path $found)) {
+        $cscExe = $found
+    }
 }
 
-if (-not $csc) {
-    throw "Could not find a C# compiler (csc.exe) on this machine."
+# 2. Fallback: Discover Roslyn csc.dll from installed .NET SDK
+if (-not $cscExe) {
+    $dotnetCmd = Get-Command dotnet -ErrorAction SilentlyContinue
+    if ($dotnetCmd) {
+        $sdkRoot = Join-Path (Split-Path -Parent $dotnetCmd.Source) "sdk"
+        if (Test-Path $sdkRoot) {
+            $foundDll = Get-ChildItem $sdkRoot -Recurse -Filter "csc.dll" -ErrorAction SilentlyContinue |
+                Where-Object { $_.FullName -like "*Roslyn*bincore*csc.dll" } |
+                Select-Object -Last 1 -ExpandProperty FullName
+            if ($foundDll -and (Test-Path $foundDll)) {
+                $cscDll = $foundDll
+            }
+        }
+    }
+}
+
+$useRoslyn = [bool]($cscExe -or $cscDll)
+
+# 3. Fallback: Built-in Windows .NET Framework 4 csc.exe
+if (-not $useRoslyn) {
+    if ($RequireRoslyn) {
+        throw "Roslyn compiler not found (required by -RequireRoslyn)."
+    }
+    $cscExe = Get-ChildItem "C:\Windows\Microsoft.NET\Framework64" -Recurse -Filter "csc.exe" -ErrorAction SilentlyContinue |
+        Select-Object -Last 1 -ExpandProperty FullName
+    if (-not $cscExe) {
+        throw "Could not find a C# compiler (csc.exe) on this machine."
+    }
 }
 
 $src = Join-Path $proj "launcher\AntigravityMonitor.cs"
@@ -51,6 +74,7 @@ if ($useRoslyn) {
     $argsList += "/debug:embedded"
     $argsList += "/pathmap:$proj=."
     if (Test-Path $fwRef) { $argsList += "/lib:$fwRef" }
+    $argsList += "/reference:mscorlib.dll"
     $argsList += "/reference:System.dll"
 }
 
@@ -60,9 +84,15 @@ if (Test-Path $ico) { $argsList += "/win32icon:$ico" }
 if (Test-Path $manifest) { $argsList += "/win32manifest:$manifest" }
 $argsList += $src
 
-& $csc @argsList
+if ($cscDll) {
+    & dotnet exec $cscDll @argsList
+    $modeLabel = "Roslyn-dotnet"
+} else {
+    & $cscExe @argsList
+    $modeLabel = if ($useRoslyn) { "Roslyn-VS" } else { "NetFx" }
+}
 if ($LASTEXITCODE -ne 0) { throw "Compilation failed with exit code $LASTEXITCODE" }
-Write-Host "Built ($($(if ($useRoslyn) { 'Roslyn' } else { 'NetFx' }))): $outExe"
+Write-Host "Built ($modeLabel): $outExe"
 
 if ($CreateDesktopShortcut) {
     $desktopLnk = Join-Path $env:USERPROFILE "Desktop\Antigravity 獨立監控面板.lnk"
