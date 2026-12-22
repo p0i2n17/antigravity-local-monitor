@@ -32,7 +32,16 @@ All outbound network features are optional and clearly controllable in the UI:
 
 ## Reproducible Releases & Verification
 
-Official Windows release binaries (`AntigravityMonitor.exe`) are compiled directly on GitHub-hosted `windows-latest` runners from the public source code via `.github/workflows/release.yml` and published with `SHA256SUMS.txt`. You can verify any downloaded release against both the Actions build log and its SHA-256 checksum, or compile locally in 2 seconds with `.\build.ps1`.
+Official Windows release binaries (`AntigravityMonitor.exe`) are compiled deterministically with Roslyn (`/deterministic /pathmap`) directly on GitHub-hosted `windows-latest` runners from the public source code via `.github/workflows/release.yml` and published with `SHA256SUMS.txt`. The launcher itself imports **zero network APIs** (verifying the local Node.js server strictly via `runtime-url.txt` + PID), includes full Windows PE metadata and an `asInvoker` UAC manifest, and never elevates privileges.
+
+### Verified VirusTotal Reports (`v1.2.2`)
+
+| Artifact | SHA-256 | VirusTotal Result | Report |
+| :--- | :--- | :--- | :--- |
+| `AntigravityMonitor.exe` | `73cece8b5d669431be3f68ce07ce70d46b80841cbdfab5deb2071f00870143b0` | **0 / 70 Clean** | [View VirusTotal Report](https://www.virustotal.com/gui/file/73cece8b5d669431be3f68ce07ce70d46b80841cbdfab5deb2071f00870143b0) |
+| `antigravity-local-monitor-v1.2.2-win-x64.zip` | `133fbebc8de21fc4aa034740222868c11cce470a4d1949771c1b1795b26af4a6` | **0 / 67 Clean** | [View VirusTotal Report](https://www.virustotal.com/gui/file/133fbebc8de21fc4aa034740222868c11cce470a4d1949771c1b1795b26af4a6) |
+
+You can verify any downloaded release against both the GitHub Actions build log and `SHA256SUMS.txt`, or compile locally in 2 seconds with `.\build.ps1`.
 
 ## Reporting a Vulnerability
 
