@@ -1,19 +1,51 @@
+const CURRENCY_META = {
+  TWD: { symbol: 'NT$', decimals: 2 },
+  USD: { symbol: '$', decimals: 2 },
+  CNY: { symbol: '¥', decimals: 2 },
+  JPY: { symbol: '¥', decimals: 0 },
+  KRW: { symbol: '₩', decimals: 0 },
+  HKD: { symbol: 'HK$', decimals: 2 },
+  EUR: { symbol: '€', decimals: 2 },
+};
+
+const LANG_LABELS = {
+  'zh-TW': '繁體中文',
+  'zh-CN': '简体中文',
+  en: 'English',
+  ja: '日本語',
+  ko: '한국어',
+  es: 'Español',
+  fr: 'Français',
+  de: 'Deutsch',
+  vi: 'Tiếng Việt',
+  th: 'ไทย',
+  'pt-BR': 'Português (BR)',
+};
+
 const state = {
   tab: 'thinking',
   settings: {
     theme: 'dark',
     currency: 'TWD',
     fxRate: 32.5,
+    fxAutoUpdate: true,
     tokenUnit: 'compact',
     range: '7d',
     autoFollow: true,
     translateEngine: 'google',
+    translateTargetLang: 'zh-TW',
     ollamaUrl: 'http://127.0.0.1:11434',
     ollamaModel: '',
     bilingualMode: true,
     autoTranslate: true,
     showToolCalls: true,
     showReplyPreview: false,
+  },
+  fx: {
+    rates: { TWD: 32.5, USD: 1, CNY: 7.25, JPY: 154, KRW: 1420, HKD: 7.78, EUR: 0.94 },
+    updatedAt: 0,
+    source: 'offline-default',
+    lastError: null,
   },
   overview: null,
   activeConvId: null,
@@ -67,17 +99,32 @@ function formatTokens(n) {
   return String(Math.round(v));
 }
 
+function getEffectiveRate(code) {
+  if (code === 'USD') return 1;
+  if (state.settings.fxAutoUpdate && state.fx?.rates?.[code]) {
+    return Number(state.fx.rates[code]);
+  }
+  if (code === state.settings.currency && Number(state.settings.fxRate) > 0) {
+    return Number(state.settings.fxRate);
+  }
+  return Number(state.fx?.rates?.[code]) || 1;
+}
+
 function formatCost(usd) {
   if (usd == null || !Number.isFinite(usd)) return '—';
-  if (state.settings.currency === 'TWD') {
-    const twd = usd * (state.settings.fxRate || 32.5);
-    if (twd >= 1000) return `NT$${twd.toLocaleString('zh-TW', { maximumFractionDigits: 0 })}`;
-    if (twd >= 10) return `NT$${twd.toFixed(1)}`;
-    return `NT$${twd.toFixed(2)}`;
+  const code = state.settings.currency || 'TWD';
+  const meta = CURRENCY_META[code] || { symbol: `${code} `, decimals: 2 };
+  if (code === 'USD') {
+    if (usd >= 100) return `$${usd.toFixed(1)}`;
+    if (usd >= 1) return `$${usd.toFixed(2)}`;
+    return `$${usd.toFixed(4)}`;
   }
-  if (usd >= 100) return `$${usd.toFixed(1)}`;
-  if (usd >= 1) return `$${usd.toFixed(2)}`;
-  return `$${usd.toFixed(4)}`;
+  const val = usd * getEffectiveRate(code);
+  if (meta.decimals === 0 || val >= 1000) {
+    return `${meta.symbol}${Math.round(val).toLocaleString('zh-TW')}`;
+  }
+  if (val >= 10) return `${meta.symbol}${val.toFixed(1)}`;
+  return `${meta.symbol}${val.toFixed(2)}`;
 }
 
 function formatPercent(ratio) {
@@ -137,9 +184,7 @@ function applySettingsToUi() {
   $('themeIconSun').style.display = s.theme === 'dark' ? 'block' : 'none';
   $('themeIconMoon').style.display = s.theme === 'light' ? 'block' : 'none';
 
-  document.querySelectorAll('#currencyToggle button').forEach((b) => {
-    b.classList.toggle('active', b.dataset.currency === s.currency);
-  });
+  $('currencySelect').value = s.currency || 'TWD';
   document.querySelectorAll('#unitToggle button').forEach((b) => {
     b.classList.toggle('active', b.dataset.unit === s.tokenUnit);
   });
@@ -151,13 +196,17 @@ function applySettingsToUi() {
   $('showRepliesToggle').checked = Boolean(s.showReplyPreview);
   $('quickAutoTranslateToggle').checked = Boolean(s.autoTranslate);
   $('quickBilingualToggle').checked = Boolean(s.bilingualMode);
+  $('quickTargetLangSelect').value = s.translateTargetLang || 'zh-TW';
   $('translateEngineSelect').value = s.translateEngine || 'google';
+  $('translateTargetLangSelect').value = s.translateTargetLang || 'zh-TW';
   $('ollamaConfigGroup').style.display = s.translateEngine === 'ollama' ? 'block' : 'none';
   $('ollamaUrlInput').value = s.ollamaUrl || 'http://127.0.0.1:11434';
   $('bilingualModeToggle').checked = Boolean(s.bilingualMode);
   $('autoTranslateToggle').checked = Boolean(s.autoTranslate);
   $('showToolsToggle').checked = Boolean(s.showToolCalls);
-  $('fxRateInput').value = s.fxRate || 32.5;
+  $('fxAutoUpdateToggle').checked = Boolean(s.fxAutoUpdate);
+  $('fxRateInput').value = Number(getEffectiveRate(s.currency || 'TWD')).toFixed(s.currency === 'USD' ? 2 : 2);
+  renderFxStatusNote();
   updateTranslateBadge();
 }
 
@@ -283,6 +332,8 @@ function renderThinkingView(scrollToBottom = false) {
 
   const canTranslate = isTranslationReady();
   const engineLabel = state.settings.translateEngine === 'ollama' ? '本機 Ollama 翻譯' : 'Google 翻譯';
+  const targetLangCode = state.settings.translateTargetLang || 'zh-TW';
+  const targetLangLabel = LANG_LABELS[targetLangCode] || targetLangCode;
 
   stream.innerHTML = detail.events
     .map((ev) => {
@@ -331,7 +382,7 @@ function renderThinkingView(scrollToBottom = false) {
           bodyInner = `
             <div class="thought-content-grid bilingual">
               <div class="thought-pane translated">
-                <div class="thought-pane-title">繁體中文（${escapeHtml(engineLabel)}）</div>
+                <div class="thought-pane-title">${escapeHtml(targetLangLabel)}（${escapeHtml(engineLabel)}）</div>
                 ${renderMarkdownLite(translated)}
               </div>
               <div class="thought-pane">
@@ -344,7 +395,7 @@ function renderThinkingView(scrollToBottom = false) {
           bodyInner = `
             <div class="thought-content-grid">
               <div class="thought-pane translated">
-                <div class="thought-pane-title">繁體中文（${escapeHtml(engineLabel)}）</div>
+                <div class="thought-pane-title">${escapeHtml(targetLangLabel)}（${escapeHtml(engineLabel)}）</div>
                 ${renderMarkdownLite(translated)}
               </div>
             </div>
@@ -363,7 +414,7 @@ function renderThinkingView(scrollToBottom = false) {
       }
 
       const translateBtn = hasThinking
-        ? `<button class="mini-action-btn" data-action="translate" data-step="${ev.stepIndex}" ${isTranslating ? 'disabled' : ''} title="${canTranslate ? `使用 ${engineLabel} 翻成繁體中文` : '請先到「單價與設定」選擇翻譯引擎'}">${isTranslating ? '翻譯中…' : translated ? '重新翻譯' : '翻繁中'}</button>`
+        ? `<button class="mini-action-btn" data-action="translate" data-step="${ev.stepIndex}" ${isTranslating ? 'disabled' : ''} title="${canTranslate ? `使用 ${engineLabel} 翻成 ${targetLangLabel}` : '請先到「單價與設定」選擇翻譯引擎'}">${isTranslating ? '翻譯中…' : translated ? '重新翻譯' : '翻譯'}</button>`
         : '';
 
       const copyBtn = hasThinking
@@ -491,6 +542,7 @@ async function translateStep(convId, stepIndex, text, { manual = false } = {}) {
     const res = await apiPost('/api/translate', {
       text,
       engine,
+      targetLang: state.settings.translateTargetLang || 'zh-TW',
       model: state.settings.ollamaModel,
     });
     state.translations.set(key, res.translated);
@@ -860,6 +912,46 @@ function connectStream() {
   };
 }
 
+function renderFxStatusNote() {
+  const el = $('fxStatusNote');
+  if (!el) return;
+  const code = state.settings.currency || 'TWD';
+  const rate = getEffectiveRate(code);
+  const when = state.fx?.updatedAt ? formatTimeShort(state.fx.updatedAt) : '尚未線上更新';
+  if (state.settings.fxAutoUpdate) {
+    el.innerHTML = `目前換算：<code>1 USD = ${rate} ${escapeHtml(code)}</code> · 來源：<code>${escapeHtml(state.fx?.source || 'offline-default')}</code>（更新時間：${escapeHtml(when)}）${state.fx?.lastError ? ` · 上次錯誤：${escapeHtml(state.fx.lastError)}` : ''}`;
+  } else {
+    el.innerHTML = `已關閉自動更新（純離線模式），目前使用手動匯率：<code>1 USD = ${rate} ${escapeHtml(code)}</code>`;
+  }
+}
+
+async function loadFxRates(force = false) {
+  try {
+    state.fx = force ? await apiPost('/api/fx/refresh', {}) : await apiGet('/api/fx');
+    applySettingsToUi();
+    renderSidebar();
+    renderUsageDashboard();
+    if (state.activeDetail) renderThinkingView(false);
+    if (state.tab === 'requests') loadRequests();
+    if (force) showToast(state.fx.lastError ? `更新失敗：${state.fx.lastError}` : '已更新最新匯率');
+  } catch (err) {
+    if (force) showToast(`匯率更新失敗：${err.message}`);
+  }
+}
+
+async function handleTargetLangChange(langCode) {
+  state.translations.clear();
+  state.failedCooldown.clear();
+  await updateSettings({ translateTargetLang: langCode }, true);
+  showToast(`已切換翻譯語言為 ${LANG_LABELS[langCode] || langCode}`);
+  if (state.activeDetail) {
+    renderThinkingView(false);
+    if (state.settings.autoTranslate && isTranslationReady()) {
+      autoTranslateRecentSteps(state.activeDetail);
+    }
+  }
+}
+
 function bindEvents() {
   document.querySelectorAll('.nav-item').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -869,14 +961,14 @@ function bindEvents() {
     updateSettings({ theme: state.settings.theme === 'dark' ? 'light' : 'dark' }, true);
   });
 
-  document.querySelectorAll('#currencyToggle button').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      await updateSettings({ currency: btn.dataset.currency }, true);
-      renderSidebar();
-      renderUsageDashboard();
-      if (state.activeDetail) renderThinkingView(false);
-      if (state.tab === 'requests') loadRequests();
-    });
+  $('currencySelect').addEventListener('change', async (e) => {
+    const code = e.target.value;
+    const rate = state.fx?.rates?.[code] || 1;
+    await updateSettings({ currency: code, fxRate: rate }, true);
+    renderSidebar();
+    renderUsageDashboard();
+    if (state.activeDetail) renderThinkingView(false);
+    if (state.tab === 'requests') loadRequests();
   });
 
   document.querySelectorAll('#unitToggle button').forEach((btn) => {
@@ -989,6 +1081,28 @@ function bindEvents() {
     renderThinkingView(false);
   });
 
+  $('quickTargetLangSelect').addEventListener('change', (e) => {
+    handleTargetLangChange(e.target.value);
+  });
+
+  $('translateTargetLangSelect').addEventListener('change', (e) => {
+    handleTargetLangChange(e.target.value);
+  });
+
+  $('fxAutoUpdateToggle').addEventListener('change', async (e) => {
+    await updateSettings({ fxAutoUpdate: e.target.checked }, true);
+    if (e.target.checked) await loadFxRates(false);
+    else {
+      renderSidebar();
+      renderUsageDashboard();
+      if (state.activeDetail) renderThinkingView(false);
+    }
+  });
+
+  $('refreshFxBtn').addEventListener('click', () => {
+    loadFxRates(true);
+  });
+
   $('saveSettingsBtn').addEventListener('click', async () => {
     await updateSettings({
       fxRate: Number($('fxRateInput').value) || 32.5,
@@ -1009,7 +1123,12 @@ async function init() {
     // use defaults
   }
   applySettingsToUi();
-  await Promise.all([refreshOverview({ followLatest: true }), refreshOllamaStatus(), loadPricingTable()]);
+  await Promise.all([
+    loadFxRates(false),
+    refreshOverview({ followLatest: true }),
+    refreshOllamaStatus(),
+    loadPricingTable(),
+  ]);
   connectStream();
 }
 

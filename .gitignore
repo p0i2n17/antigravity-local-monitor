@@ -1,6 +1,7 @@
 # Local runtime & personal cache files (never commit)
 translation-cache.json
 db-stats-cache.json
+fx-cache.json
 settings.json
 runtime-url.txt
 *.log
@@ -9,5 +10,6 @@ runtime-url.txt
 AntigravityMonitor.exe
 antigravity.ico
 
-# Dependencies
+# Dependencies & build staging
 node_modules/
+dist/

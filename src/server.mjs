@@ -11,30 +11,39 @@ import {
 } from './log-reader.mjs';
 import { MODEL_PRICING } from './pricing.mjs';
 import {
+  TRANSLATE_LANGUAGES,
   checkOllamaStatus,
   createTranslationCache,
+  resolveTranslateLang,
   translateWithGoogle,
   translateWithLocalOllama,
 } from './translator.mjs';
+import { SUPPORTED_CURRENCIES, createFxStore } from './fx.mjs';
+import { buildDemoConversationDetail, buildDemoOverview } from './demo-data.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const PUBLIC_DIR = path.join(PROJECT_ROOT, 'public');
 const SETTINGS_PATH = path.join(PROJECT_ROOT, 'settings.json');
 const CACHE_PATH = path.join(PROJECT_ROOT, 'translation-cache.json');
+const FX_CACHE_PATH = path.join(PROJECT_ROOT, 'fx-cache.json');
 const RUNTIME_URL_PATH = path.join(PROJECT_ROOT, 'runtime-url.txt');
 
 const HOST = '127.0.0.1';
-const BASE_PORT = Number(process.env.AGY_MONITOR_PORT) || 19488;
+const DEMO_MODE = process.env.AGY_MONITOR_DEMO === '1' || process.argv.includes('--demo');
+const BASE_PORT = Number(process.env.AGY_MONITOR_PORT) || (DEMO_MODE ? 19499 : 19488);
+const VALID_CURRENCIES = new Set(SUPPORTED_CURRENCIES.map((c) => c.code));
 
 const DEFAULT_SETTINGS = {
   theme: 'dark',
   currency: 'TWD',
   fxRate: 32.5,
+  fxAutoUpdate: true,
   tokenUnit: 'compact', // 'compact' (K/M) | 'zh' (萬/億)
   range: '7d',
   autoFollow: true,
   translateEngine: 'google', // 'google' | 'ollama'
+  translateTargetLang: 'zh-TW',
   ollamaUrl: 'http://127.0.0.1:11434',
   ollamaModel: '',
   bilingualMode: true,
@@ -44,6 +53,7 @@ const DEFAULT_SETTINGS = {
 };
 
 function loadSettings() {
+  if (DEMO_MODE) return { ...DEFAULT_SETTINGS, fxAutoUpdate: false };
   try {
     if (fs.existsSync(SETTINGS_PATH)) {
       const parsed = JSON.parse(fs.readFileSync(SETTINGS_PATH, 'utf8'));
@@ -61,15 +71,19 @@ function saveSettings(patch) {
   const current = loadSettings();
   const next = { ...current };
   if (patch.theme === 'dark' || patch.theme === 'light') next.theme = patch.theme;
-  if (patch.currency === 'TWD' || patch.currency === 'USD') next.currency = patch.currency;
-  if (Number.isFinite(Number(patch.fxRate)) && Number(patch.fxRate) > 0 && Number(patch.fxRate) < 1000) {
+  if (typeof patch.currency === 'string' && VALID_CURRENCIES.has(patch.currency)) next.currency = patch.currency;
+  if (Number.isFinite(Number(patch.fxRate)) && Number(patch.fxRate) > 0 && Number(patch.fxRate) < 100000) {
     next.fxRate = Number(patch.fxRate);
   }
+  if (typeof patch.fxAutoUpdate === 'boolean') next.fxAutoUpdate = patch.fxAutoUpdate;
   if (patch.tokenUnit === 'compact' || patch.tokenUnit === 'zh') next.tokenUnit = patch.tokenUnit;
   if (['today', '24h', '7d', '30d', 'all'].includes(patch.range)) next.range = patch.range;
   if (typeof patch.autoFollow === 'boolean') next.autoFollow = patch.autoFollow;
   if (patch.translateEngine === 'google' || patch.translateEngine === 'ollama') {
     next.translateEngine = patch.translateEngine;
+  }
+  if (typeof patch.translateTargetLang === 'string') {
+    next.translateTargetLang = resolveTranslateLang(patch.translateTargetLang).code;
   }
   if (typeof patch.ollamaUrl === 'string' && patch.ollamaUrl.trim()) next.ollamaUrl = patch.ollamaUrl.trim();
   if (typeof patch.ollamaModel === 'string') next.ollamaModel = patch.ollamaModel.trim();
@@ -78,11 +92,19 @@ function saveSettings(patch) {
   if (typeof patch.showToolCalls === 'boolean') next.showToolCalls = patch.showToolCalls;
   if (typeof patch.showReplyPreview === 'boolean') next.showReplyPreview = patch.showReplyPreview;
 
-  fs.writeFileSync(SETTINGS_PATH, JSON.stringify(next, null, 2), 'utf8');
+  if (!DEMO_MODE) {
+    fs.writeFileSync(SETTINGS_PATH, JSON.stringify(next, null, 2), 'utf8');
+  }
   return next;
 }
 
 const translationCache = createTranslationCache(CACHE_PATH);
+const fxStore = createFxStore(FX_CACHE_PATH);
+
+// Trigger background FX refresh if auto-update is enabled (at most once per 24h)
+if (!DEMO_MODE && loadSettings().fxAutoUpdate) {
+  fxStore.refresh({ force: false }).catch(() => {});
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -127,11 +149,12 @@ function readJsonBody(req, maxBytes = 256 * 1024) {
   });
 }
 
-// SSE live update broadcaster (watches brain folder mtimes cleanly with zero file locks)
+// SSE live update broadcaster (watches brain/conversations mtimes cleanly with zero file locks)
 const sseClients = new Set();
 let lastActivitySignature = '';
 
 function getLatestSignature() {
+  if (DEMO_MODE) return 'demo';
   const list = scanAllConversations();
   const top = list[0];
   if (!top) return 'empty';
@@ -139,7 +162,7 @@ function getLatestSignature() {
 }
 
 setInterval(() => {
-  if (sseClients.size === 0) return;
+  if (sseClients.size === 0 || DEMO_MODE) return;
   try {
     const sig = getLatestSignature();
     if (sig !== lastActivitySignature) {
@@ -177,7 +200,8 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true,
         app: 'antigravity-local-monitor',
-        version: '1.1.0',
+        version: '1.2.0',
+        demo: DEMO_MODE,
         pid: process.pid,
         brainDir: getBrainDir(),
         security: {
@@ -185,7 +209,15 @@ const server = http.createServer(async (req, res) => {
           cdpUsed: false,
           modifiesAntigravity: false,
           translateEngine: settings.translateEngine,
+          fxAutoUpdate: settings.fxAutoUpdate,
         },
+      });
+    }
+
+    if (pathname === '/api/meta' && req.method === 'GET') {
+      return sendJson(res, 200, {
+        languages: TRANSLATE_LANGUAGES,
+        currencies: SUPPORTED_CURRENCIES,
       });
     }
 
@@ -196,7 +228,24 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/settings' && req.method === 'POST') {
       const body = await readJsonBody(req);
       const saved = saveSettings(body);
+      if (saved.fxAutoUpdate && !DEMO_MODE) {
+        fxStore.refresh({ force: false }).catch(() => {});
+      }
       return sendJson(res, 200, saved);
+    }
+
+    if (pathname === '/api/fx' && req.method === 'GET') {
+      const settings = loadSettings();
+      if (settings.fxAutoUpdate && !DEMO_MODE) {
+        const refreshed = await fxStore.refresh({ force: false });
+        return sendJson(res, 200, refreshed);
+      }
+      return sendJson(res, 200, fxStore.get());
+    }
+
+    if (pathname === '/api/fx/refresh' && req.method === 'POST') {
+      const refreshed = await fxStore.refresh({ force: true });
+      return sendJson(res, 200, refreshed);
     }
 
     if (pathname === '/api/pricing' && req.method === 'GET') {
@@ -205,11 +254,32 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/api/overview' && req.method === 'GET') {
       const range = url.searchParams.get('range') || '7d';
-      const data = buildOverview({ range });
+      const data = DEMO_MODE ? buildDemoOverview({ range }) : buildOverview({ range });
       return sendJson(res, 200, data);
     }
 
     if (pathname === '/api/requests' && req.method === 'GET') {
+      if (DEMO_MODE) {
+        const demo = buildDemoConversationDetail();
+        const items = demo.events
+          .filter((e) => e.kind === 'assistant')
+          .map((e) => ({
+            convId: demo.id,
+            convTitle: demo.title,
+            stepIndex: e.stepIndex,
+            timestampMs: e.timestampMs,
+            model: e.model,
+            modelDisplay: e.modelDisplay,
+            inputTokens: e.inputTokens,
+            cacheReadTokens: e.cacheReadTokens,
+            outputTokens: e.outputTokens,
+            totalTokens: e.inputTokens + e.cacheReadTokens + e.outputTokens,
+            cacheHitRate: e.cacheReadTokens / Math.max(1, e.inputTokens + e.cacheReadTokens),
+            costUsd: e.costUsd,
+            tools: e.tools,
+          }));
+        return sendJson(res, 200, { total: items.length, items });
+      }
       const range = url.searchParams.get('range') || '7d';
       const model = url.searchParams.get('model') || '';
       const convId = url.searchParams.get('conv') || '';
@@ -219,6 +289,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname.startsWith('/api/conversation/') && req.method === 'GET') {
+      if (DEMO_MODE) {
+        return sendJson(res, 200, buildDemoConversationDetail());
+      }
       const convId = decodeURIComponent(pathname.slice('/api/conversation/'.length));
       const detail = readConversationDetail(convId);
       if (!detail) return sendJson(res, 404, { error: '找不到此對話紀錄' });
@@ -235,11 +308,12 @@ const server = http.createServer(async (req, res) => {
       const body = await readJsonBody(req, 512 * 1024);
       const settings = loadSettings();
       const engine = body.engine || settings.translateEngine || 'google';
+      const targetLang = body.targetLang || settings.translateTargetLang || 'zh-TW';
       if (engine === 'google') {
         const result = await translateWithGoogle({
           text: body.text,
-          targetLang: 'zh-TW',
-          cache: translationCache,
+          targetLang,
+          cache: DEMO_MODE ? null : translationCache,
         });
         return sendJson(res, 200, result);
       }
@@ -247,8 +321,9 @@ const server = http.createServer(async (req, res) => {
       const result = await translateWithLocalOllama({
         text: body.text,
         model,
+        targetLang,
         baseUrl: settings.ollamaUrl,
-        cache: translationCache,
+        cache: DEMO_MODE ? null : translationCache,
       });
       return sendJson(res, 200, result);
     }
@@ -260,7 +335,7 @@ const server = http.createServer(async (req, res) => {
         Connection: 'keep-alive',
       });
       res.write(`data: ${JSON.stringify({ type: 'connected', timestamp: Date.now() })}\n\n`);
-      sseClients.add(req.socket ? res : res);
+      sseClients.add(res);
       const heartbeat = setInterval(() => {
         try {
           res.write(': ping\n\n');
@@ -304,12 +379,14 @@ function startListening(port, attemptsLeft = 10) {
 
   server.listen(port, HOST, () => {
     const activeUrl = `http://${HOST}:${port}`;
-    try {
-      fs.writeFileSync(RUNTIME_URL_PATH, activeUrl, 'utf8');
-    } catch {
-      // ignore
+    if (!DEMO_MODE) {
+      try {
+        fs.writeFileSync(RUNTIME_URL_PATH, activeUrl, 'utf8');
+      } catch {
+        // ignore
+      }
     }
-    console.log(`Antigravity Local Monitor running at ${activeUrl}`);
+    console.log(`Antigravity Local Monitor${DEMO_MODE ? ' (DEMO)' : ''} running at ${activeUrl}`);
   });
 }
 

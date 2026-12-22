@@ -93,6 +93,8 @@ html, body {
 }
 
 .compact-tag {
+  display: inline-block;
+  white-space: nowrap;
   font-size: 10.5px;
   padding: 0 5px;
   border-radius: 4px;
@@ -267,8 +269,21 @@ html, body {
 
 .sidebar-search:focus,
 .text-input:focus,
-.select-input:focus {
+.select-input:focus,
+.compact-select:focus {
   border-color: var(--accent);
+}
+
+.compact-select {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text-primary);
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+  cursor: pointer;
 }
 
 .sidebar-conv-list {
@@ -325,6 +340,16 @@ html, body {
   gap: 6px;
   font-size: 11px;
   color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.conv-item-meta > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conv-item-meta > span:last-child {
+  flex-shrink: 0;
 }
 
 .live-dot {

@@ -99,10 +99,15 @@
           <span id="topbarMeta" class="topbar-meta"></span>
         </div>
         <div class="topbar-right">
-          <div class="segmented" id="currencyToggle" role="group" aria-label="幣別切換">
-            <button data-currency="TWD" class="active">NT$</button>
-            <button data-currency="USD">US$</button>
-          </div>
+          <select id="currencySelect" class="compact-select mono" title="顯示幣別">
+            <option value="TWD">NT$ TWD</option>
+            <option value="USD">$ USD</option>
+            <option value="CNY">¥ CNY</option>
+            <option value="JPY">¥ JPY</option>
+            <option value="KRW">₩ KRW</option>
+            <option value="HKD">HK$ HKD</option>
+            <option value="EUR">€ EUR</option>
+          </select>
           <div class="segmented" id="unitToggle" role="group" aria-label="Token 單位切換">
             <button data-unit="compact" class="active">K/M</button>
             <button data-unit="zh">萬/億</button>
@@ -143,11 +148,24 @@
           </div>
           <div class="conv-metrics-right">
             <span id="ollamaBadge" class="ollama-badge ready" title="目前思考鏈翻譯引擎（點「單價與設定」可切換）">Google 翻譯</span>
+            <select id="quickTargetLangSelect" class="compact-select" title="選擇思考鏈翻譯目標語言">
+              <option value="zh-TW">繁體中文</option>
+              <option value="zh-CN">简体中文</option>
+              <option value="en">English</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+              <option value="es">Español</option>
+              <option value="fr">Français</option>
+              <option value="de">Deutsch</option>
+              <option value="vi">Tiếng Việt</option>
+              <option value="th">ไทย</option>
+              <option value="pt-BR">Português (BR)</option>
+            </select>
             <label class="mini-switch" title="切換自動翻譯最新思考步驟（處理機密資料時可先取消勾選）">
               <input type="checkbox" id="quickAutoTranslateToggle" checked />
               <span>自動翻譯</span>
             </label>
-            <label class="mini-switch" title="同時顯示繁體中文與英文原文">
+            <label class="mini-switch" title="同時顯示譯文與原文">
               <input type="checkbox" id="quickBilingualToggle" checked />
               <span>雙語</span>
             </label>
@@ -319,6 +337,22 @@
                 <option value="ollama">本機 Ollama（100% 離線、不連外網）</option>
               </select>
             </div>
+            <div class="setting-row">
+              <label for="translateTargetLangSelect">翻譯目標語言</label>
+              <select id="translateTargetLangSelect" class="select-input">
+                <option value="zh-TW">繁體中文 (zh-TW)</option>
+                <option value="zh-CN">简体中文 (zh-CN)</option>
+                <option value="en">English (en)</option>
+                <option value="ja">日本語 (ja)</option>
+                <option value="ko">한국어 (ko)</option>
+                <option value="es">Español (es)</option>
+                <option value="fr">Français (fr)</option>
+                <option value="de">Deutsch (de)</option>
+                <option value="vi">Tiếng Việt (vi)</option>
+                <option value="th">ไทย (th)</option>
+                <option value="pt-BR">Português (pt-BR)</option>
+              </select>
+            </div>
             <div id="ollamaConfigGroup">
               <div class="setting-row">
                 <label for="ollamaUrlInput">本機 Ollama 位址</label>
@@ -352,14 +386,23 @@
           </div>
 
           <div class="panel settings-card">
-            <h2>幣別與顯示偏好</h2>
+            <h2>幣別、匯率與顯示偏好</h2>
+            <div class="setting-row toggle-row" style="border-top:none;padding-top:0">
+              <div>
+                <div class="setting-title">自動更新公開匯率（每 24 小時）</div>
+                <div class="setting-sub">僅抓取 open.er-api.com 公開匯率表，不傳送任何本機資料；關閉則使用下方手動匯率</div>
+              </div>
+              <input type="checkbox" id="fxAutoUpdateToggle" checked />
+            </div>
             <div class="setting-row">
-              <label for="fxRateInput">美元兌台幣匯率（離線固定值）</label>
+              <label for="fxRateInput">目前所選幣別兌 1 USD 匯率（手動備援值）</label>
               <div class="inline-control">
-                <input id="fxRateInput" type="number" step="0.1" min="1" max="200" class="text-input narrow mono" value="32.5" />
+                <input id="fxRateInput" type="number" step="0.01" min="0.01" max="100000" class="text-input narrow mono" value="32.5" />
+                <button id="refreshFxBtn" class="ghost-btn small">立即更新匯率</button>
                 <button id="saveSettingsBtn" class="primary-btn small">儲存設定</button>
               </div>
             </div>
+            <div id="fxStatusNote" class="hint-box" style="margin-top:0;margin-bottom:10px">匯率來源：本機預設值</div>
             <div class="setting-row toggle-row">
               <div>
                 <div class="setting-title">在思考鏈中顯示工具呼叫標籤</div>

@@ -1,0 +1,87 @@
+name: CI & Security Guardrails
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  check:
+    name: Syntax & Security Boundary Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Syntax check all JS/MJS files
+        run: |
+          for f in src/*.mjs public/*.js; do
+            echo "Checking $f"
+            node --check "$f"
+          done
+
+      - name: Security guardrail audit (Zero Injection / No CDP / Loopback-only)
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const files = [
+              "src/server.mjs",
+              "src/log-reader.mjs",
+              "src/pricing.mjs",
+              "src/translator.mjs",
+              "src/fx.mjs",
+              "public/app.js",
+              "launcher/AntigravityMonitor.cs"
+            ];
+            const forbidden = [
+              /remote-debugging-port/i,
+              /app\.asar/i,
+              /0\.0\.0\.0/,
+              /RetrieveUserQuotaSummary/i,
+              /LanguageServerService/i
+            ];
+            for (const f of files) {
+              const content = fs.readFileSync(f, "utf8");
+              for (const re of forbidden) {
+                if (re.test(content)) {
+                  console.error(`SECURITY GUARDRAIL FAILED: ${re} matched in ${f}`);
+                  process.exit(1);
+                }
+              }
+            }
+            const forbiddenTracked = ["translation-cache.json", "db-stats-cache.json", "fx-cache.json", "settings.json", "runtime-url.txt"];
+            for (const f of forbiddenTracked) {
+              if (fs.existsSync(f)) {
+                console.error(`PRIVACY GUARDRAIL FAILED: runtime/cache file committed: ${f}`);
+                process.exit(1);
+              }
+            }
+            console.log("All security & privacy guardrails passed.");
+          '
+
+      - name: Smoke test demo server endpoints
+        run: |
+          AGY_MONITOR_DEMO=1 AGY_MONITOR_PORT=19498 node src/server.mjs &
+          PID=$!
+          sleep 2
+          curl -fsS http://127.0.0.1:19498/api/health | grep -q '"cdpUsed":false'
+          curl -fsS http://127.0.0.1:19498/api/overview?range=7d | grep -q '"totalConversationsFound":42'
+          curl -fsS http://127.0.0.1:19498/api/meta | grep -q '"zh-TW"'
+          kill $PID || true
+          echo "Demo API smoke test passed."
+
+  build-windows-check:
+    name: Verify Windows Launcher Build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile AntigravityMonitor.exe from source
+        shell: pwsh
+        run: |
+          .\build.ps1
+          if (-not (Test-Path .\AntigravityMonitor.exe)) { throw "AntigravityMonitor.exe was not built" }
+          Get-FileHash .\AntigravityMonitor.exe -Algorithm SHA256

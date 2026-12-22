@@ -1,71 +1,125 @@
-# Antigravity Local Monitor（純本機獨立監控面板）
+<div align="center">
 
-一套獨立於 Antigravity 主程式之外的 **Windows 純本機桌面監控工具**，零外部 npm 依賴、視覺風格對齊原生 Antigravity 2.0（支援深色／淺色切換），專門用來檢視 **Token 用量與參考費用** 以及 **即時思考鏈（Chain of Thought）**。
+# Antigravity Local Monitor
 
-## 主要功能
+**Google Antigravity 純本機獨立監控面板 — 完整歷史 Token 費用、壓縮次數與即時多語思考鏈**
 
-1. **即時思考鏈檢視器**
-   - 透過 SSE 即時監看本機對話紀錄，每完成一個思考／工具步驟自動刷新，並於時間軸標記每次上下文壓縮（Compact）節點與總壓縮次數。
-   - 支援 **Google 翻譯（繁體中文、自動批次、保護程式碼與路徑不被翻壞、內建快取與限流退避）** 與 **本機 Ollama（100% 離線不離機）** 雙模式切換。
-   - 頂部內建一鍵開關：**自動翻譯**、**雙語對照 / 僅中文**、**翻譯全部**、**全部收合**。
-2. **用量與費用概覽**
-   - 支援 **今日 / 24 小時 / 近 7 天 / 近 30 天 / 全部** 區間篩選。
-   - 支援 **`NT$` / `US$`** 幣別切換（可自訂離線匯率）與 **`K/M` / `萬億`** 單位切換。
-   - 包含 4 張核心統計卡（總 Token 拆解、參考 API 費用與快取節省金額、快取命中率、請求／對話／壓縮數）、每日消耗趨勢圖、各模型費用占比，以及最燒額度對話排行（點擊任一列直接檢視完整思考鏈）。
-   - 直接唯讀解析本機 `conversations/*.db` 的 `gen_metadata` 與 `brain/*/transcript.jsonl`，完整覆蓋全部歷史對話與模型費用。
-3. **請求紀錄明細**
-   - 依時間、對話、模型或工具篩選每筆 API 請求的 Input / Cache Read / Output Token、快取率與參考費用。
-4. **真正獨立的 Windows 桌面程式**
-   - 內附 C# 啟動器原始碼（`launcher/AntigravityMonitor.cs`），可透過 Windows 內建 `.NET Framework` 編譯成 `AntigravityMonitor.exe`。
-   - 獨立 App 視窗（無網址列與分頁列、不與一般瀏覽器混在一起），常駐右下角系統匣，右鍵即可完整退出伺服器。
+<p>
+  <img src="https://img.shields.io/badge/Zero_Injection-No_CDP-16a34a?style=flat-square" alt="Zero Injection No CDP" />
+  <img src="https://img.shields.io/badge/Read--Only-Local--First-2563eb?style=flat-square" alt="Read-Only Local-First" />
+  <a href="https://github.com/p0i2n17/antigravity-local-monitor/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/p0i2n17/antigravity-local-monitor/ci.yml?label=CI%20%26%20Security&style=flat-square" alt="CI" /></a>
+  <a href="https://github.com/p0i2n17/antigravity-local-monitor/releases"><img src="https://img.shields.io/github/v/release/p0i2n17/antigravity-local-monitor?label=Release&style=flat-square" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-475569?style=flat-square" alt="MIT License" /></a>
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D22-339933?style=flat-square" alt="Node.js >= 22" />
+  <img src="https://img.shields.io/badge/Platform-Windows_10%2F11-0f172a?style=flat-square" alt="Windows" />
+</p>
 
-## 安全與合規設計
+<p>
+  <strong>繁體中文</strong> |
+  <a href="README_EN.md">English</a> |
+  <a href="docs/README_ZH_CN.md">简体中文</a> |
+  <a href="docs/README_JA.md">日本語</a> |
+  <a href="docs/README_KO.md">한국어</a>
+</p>
 
-- **不掛載 Antigravity 主程式**：不開啟 `--remote-debugging-port`（無 CDP 注入），不修改 `Antigravity.exe`、`app.asar` 或任何 Antigravity 捷徑。
-- **純唯讀本機紀錄**：唯讀解析 `%USERPROFILE%\.gemini\antigravity\conversations\*.db`（已關閉對話用 `immutable=1` 無鎖讀取，活躍對話先複製臨時快照再讀，完全不鎖定 Antigravity）與 `brain\` 下的 `transcript.jsonl`，不讀取任何 Google OAuth Token 或帳號憑證。
-- **僅監聽回環位址**：本機伺服器嚴格綁定 `127.0.0.1` 並驗證 `Host` 標頭，拒絕外部網路存取。
-- **翻譯可隨時切為 100% 離線**：預設使用免費免登入 Google 翻譯；處理敏感或機密專案時，可於頂部取消勾選「自動翻譯」，或於「單價與設定」改用本機 Ollama（強制鎖定 `127.0.0.1`）。
+</div>
 
-## 環境需求
+---
 
-- **Node.js `>= 22`**（零外部套件，不需要 `npm install`）
-- **Windows 10 / 11**（含內建 Microsoft Edge 與 .NET Framework 4）
+## 介面預覽
+
+> 以下截圖皆使用 `--demo` 合成範例資料拍攝，不涉及任何真實對話內容。
+
+<table>
+  <tr>
+    <th width="50%">即時思考鏈（11 語系雙語對照 ＋ 壓縮節點標記）</th>
+    <th width="50%">完整歷史用量、快取節省與模型費用概覽</th>
+  </tr>
+  <tr>
+    <td><img src="docs/images/thinking-bilingual.png" alt="即時雙語思考鏈與壓縮節點" width="100%" /></td>
+    <td><img src="docs/images/usage-dashboard.png" alt="用量與費用儀表板" width="100%" /></td>
+  </tr>
+</table>
+
+---
+
+## 核心特色
+
+* **零注入 · 零 CDP · 唯讀架構**
+  * **完全不掛載 Antigravity**：不開啟 `--remote-debugging-port`、不注入渲染層記憶體、不修改 `Antigravity.exe` / `app.asar` / 桌面捷徑，也不呼叫任何官方私有 RPC 或讀取 OAuth 憑證。
+  * **無鎖唯讀解析**：已關閉的歷史對話 `conversations/*.db` 採 SQLite `immutable=1` 無鎖讀取；進行中對話自動複製臨時快照再解析，絕不鎖定 Antigravity。
+* **完整歷史 Token 與費用統計（0 遺漏）**
+  * 直接解析 `conversations/*.db` 的 `gen_metadata` 與 `brain/*/transcript.jsonl`，完整覆蓋所有歷史對話與模型（Gemini 3.x / 4 全系列、Claude 4.6 / 5.5 系列等）。
+  * 支援 **今日 / 24 小時 / 近 7 天 / 近 30 天 / 全部**，以及 **`K/M`** / **`萬億`** 單位切換。
+  * **多幣別 ＋ 自動匯率更新**：內建 `TWD / USD / CNY / JPY / KRW / HKD / EUR` 7 種幣別，支援每 24 小時自動更新公開匯率（可一鍵手動更新，也可關閉維持純離線固定匯率）。
+  * 顯示總 Token 拆解（輸入／快取讀取／輸出）、參考 API 費用、快取省下金額、每日趨勢長條圖、各模型費用占比、**上下文壓縮（Compact）次數**與最燒額度對話排行。
+* **即時思考鏈 ＋ 11 語系翻譯（雙引擎）**
+  * 透過 SSE 即時同步最新對話的思考過程（`thinking`），並在時間軸清楚標出每一次上下文壓縮（`Compact #N`）發生位置。
+  * 支援 **11 種翻譯目標語言**（`繁體中文 / 简体中文 / English / 日本語 / 한국어 / Español / Français / Deutsch / Tiếng Việt / ไทย / Português`）與 **雙語對照 / 僅譯文**切換。
+  * **雙翻譯引擎**：
+    * **Google 翻譯（預設、免登入）**：採批次 POST 接口、自動遮罩保護程式碼與本機路徑不被翻壞、內建本機快取與限流保護。
+    * **本機 Ollama（100% 離線）**：強制鎖定 `127.0.0.1` 回環位址，處理企業機密或敏感專案時資料完全不出電腦。
+* **真正獨立的 Windows 桌面程式**
+  * 內附原生 C# 桌面啟動器（`launcher/AntigravityMonitor.cs`），透過 Windows 內建 `.NET Framework` 即可編譯出 `AntigravityMonitor.exe`。
+  * 獨立 App 視窗（無瀏覽器分頁與網址列）、右下角系統匣常駐，右鍵選「結束監控程式」即可完整關閉本機伺服器。
+
+---
+
+## 安全與可驗證建置
+
+詳細安全邊界與資料流向說明請見 [SECURITY.md](SECURITY.md)。
+
+* **零外部 npm 依賴**：後端與前端皆為純原生 Node.js（`>= 22`）與 Vanilla JS，無複雜依賴鏈。
+* **CI 自動安全守門**：每次推送由 GitHub Actions（[.github/workflows/ci.yml](.github/workflows/ci.yml)）自動驗證語法與安全邊界（嚴禁出現 `--remote-debugging-port`、`app.asar`、`0.0.0.0` 或私有 RPC 呼叫）。
+* **雲端透明編譯發布**：[Releases](https://github.com/p0i2n17/antigravity-local-monitor/releases) 內的 `AntigravityMonitor.exe` 與攜帶版 ZIP 皆由 GitHub `windows-latest` 雲端建置並附帶 `SHA256SUMS.txt` 校驗碼，可供比對或提交 VirusTotal 檢驗。
+
+---
 
 ## 快速開始
 
-### 方式一：直接啟動網頁版
+### 方式一：從 GitHub Releases 下載（Windows 免編譯）
+1. 前往 [Releases](https://github.com/p0i2n17/antigravity-local-monitor/releases) 下載最新 `antigravity-local-monitor-v*-win-x64.zip` 並解壓縮（可用 `SHA256SUMS.txt` 核對雜湊值）。
+2. 確認電腦已安裝 **Node.js `>= 22`**。
+3. 直接雙擊 **`AntigravityMonitor.exe`** 即可啟動（若想建桌面捷徑可執行 `.\build.ps1 -CreateDesktopShortcut`）。
+
+### 方式二：從原始碼本機建置（推薦給重視可稽核性的開發者）
 ```powershell
 git clone https://github.com/p0i2n17/antigravity-local-monitor.git
 cd antigravity-local-monitor
-node src/server.mjs
-```
-瀏覽器開啟 `http://127.0.0.1:19488`。
 
-### 方式二：編譯成獨立 Windows 桌面程式（推薦）
-```powershell
+# 編譯 AntigravityMonitor.exe 並建立桌面捷徑（約 2 秒，不需 npm install）
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -CreateDesktopShortcut
 ```
-執行後會在本目錄產生 `AntigravityMonitor.exe`，並於桌面建立 **「Antigravity 獨立監控面板」** 捷徑。雙擊即可開啟獨立桌面視窗，右下角系統匣右鍵選「結束監控程式」即可完整關閉。
+
+### 方式三：直接跑純網頁伺服器
+```powershell
+node src/server.mjs
+# 瀏覽器開啟 http://127.0.0.1:19488
+```
+
+---
 
 ## 專案結構
 
 ```text
 ├── src/
-│   ├── server.mjs        # 本機 127.0.0.1 HTTP + SSE 伺服器
-│   ├── log-reader.mjs    # 純唯讀 transcript.jsonl / chapter_titles 解析與統計
-│   ├── pricing.mjs       # 模型公開 API 單價參考表與快取節省試算
-│   └── translator.mjs    # Google 翻譯（批次＋備援＋節流）與本機 Ollama 翻譯
+│   ├── server.mjs        # 127.0.0.1 本機 HTTP + SSE 伺服器
+│   ├── log-reader.mjs    # 無鎖唯讀 conversations/*.db 與 transcript.jsonl 解析器
+│   ├── pricing.mjs       # 模型公開 API 單價參考表與快取節省計算
+│   ├── translator.mjs    # 11 語 Google 翻譯（批次＋節流）與本機 Ollama 離線翻譯
+│   ├── fx.mjs            # 多幣別公開匯率自動更新（可關閉改純離線）
+│   └── demo-data.mjs     # 截圖與測試用合成範例資料（AGY_MONITOR_DEMO=1）
 ├── public/
 │   ├── index.html        # 原生 Antigravity 風格介面
-│   ├── styles.css        # 深色 / 淺色主題樣式
-│   └── app.js            # 前端互動、圖表與 SSE 即時更新
+│   ├── styles.css        # 深色 / 淺色雙主題樣式
+│   └── app.js            # 前端互動、趨勢圖表與 SSE 即時更新
 ├── launcher/
 │   └── AntigravityMonitor.cs  # Windows 獨立視窗與系統匣啟動器
-├── build.ps1             # 一鍵編譯 AntigravityMonitor.exe 與建立捷徑
-├── start.bat / stop.ps1  # 輔助啟動與停止腳本
-└── open-monitor.vbs      # 無編譯 VBS 獨立視窗啟動器
+├── .github/workflows/    # 自動安全檢查 CI 與雲端編譯 Release
+├── build.ps1             # 一鍵編譯 AntigravityMonitor.exe 與建立桌面捷徑
+└── SECURITY.md           # 安全邊界與外聯透明揭露
 ```
 
 ## License
 
-MIT
+[MIT License](LICENSE)
